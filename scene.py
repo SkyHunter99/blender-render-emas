@@ -3,7 +3,7 @@ usage: blender -b -noaudio --python-exit-code 1 -P scene.py -- --t 7.0 --out out
 Scene is authored in a Y-up space (same numbers as the web version) under a root empty that turns it Z-up."""
 import bpy, sys, os, math, time, argparse, random
 import numpy as np
-from mathutils import Vector
+from mathutils import Vector, Matrix
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--t', type=float, default=7.0)
@@ -11,11 +11,16 @@ ap.add_argument('--out', default='out/frame.png')
 ap.add_argument('--samples', type=int, default=128)
 ap.add_argument('--scale', type=int, default=100)
 ap.add_argument('--fps', type=float, default=60.0)
+ap.add_argument('--hdri', default='studio')
 a = ap.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [])
 T0 = time.time()
 
 # ---------- timing (same beats as the web version) ----------
 clamp = lambda x: max(0.0, min(1.0, x))
+def look_quat(pos, up=Vector((0, 1, 0))):
+    # aim local -Z at the origin with +Y up inside the Y-up authoring space (to_track_quat assumes Z-up, which rolled the camera 90 degrees)
+    z = Vector(pos).normalized(); x = up.cross(z).normalized(); y = z.cross(x)
+    return Matrix((x, y, z)).transposed().to_quaternion()
 E_lin = lambda x: x
 E_out = lambda x: 1 - (1 - x) ** 3
 E_io = lambda x: 4 * x ** 3 if x < .5 else 1 - (-2 * x + 2) ** 3 / 2
@@ -69,9 +74,9 @@ def mat(name):
 
 gold, n, l = mat('gold')
 o = n.new('ShaderNodeOutputMaterial'); b = n.new('ShaderNodeBsdfPrincipled')
-b.inputs['Base Color'].default_value = (1.0, 0.70, 0.27, 1); b.inputs['Metallic'].default_value = 1.0
-nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 38; nz.inputs['Detail'].default_value = 6
-mr = n.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = 0.16; mr.inputs['To Max'].default_value = 0.30
+b.inputs['Base Color'].default_value = (1.0, 0.63, 0.17, 1); b.inputs['Metallic'].default_value = 1.0
+nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 240; nz.inputs['Detail'].default_value = 6
+mr = n.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = 0.17; mr.inputs['To Max'].default_value = 0.25
 l.new(nz.outputs['Fac'], mr.inputs['Value']); l.new(mr.outputs['Result'], b.inputs['Roughness'])
 b.inputs['Alpha'].default_value = clamp(S['solid'])
 l.new(b.outputs['BSDF'], o.inputs['Surface'])
@@ -118,8 +123,8 @@ dp = dd * (7.4 * rng.random(D) ** (1 / 3))[:, None]; dp[:, 1] *= 0.68
 vel = rng.normal(size=(D, 3)) * 0.035; vel[:, 1] += 0.03
 dp = dp + vel * a.t
 far = np.linalg.norm(dp, axis=1) > 2.4                                     # keep the air right around the knot clean
-dust_m = emit_mat('dust', (1.0, 0.80, 0.55), 2.6)
-cloud('dustA', dp[far][:300], 0.011, dust_m, root); cloud('dustB', dp[far][300:], 0.019, dust_m, root)
+dust_m = emit_mat('dust', (1.0, 0.66, 0.34), 1.1)
+cloud('dustA', dp[far][:300], 0.0045, dust_m, root); cloud('dustB', dp[far][300:], 0.008, dust_m, root)
 
 # ---------- floor: catches the soft shadow only ----------
 fm = bpy.data.meshes.new('floor'); Y = -2.25; R = 60
@@ -131,21 +136,22 @@ dm, n, l = mat('floor'); o = n.new('ShaderNodeOutputMaterial'); df = n.new('Shad
 def area(name, pos, size, watts, color):
     L = bpy.data.lights.new(name, 'AREA'); L.shape = 'DISK'; L.size = size; L.energy = watts; L.color = color
     ob = add(name, L, root); ob.location = pos; ob.rotation_mode = 'QUATERNION'
-    ob.rotation_quaternion = (-Vector(pos)).to_track_quat('-Z', 'Y'); ob.visible_camera = False; return ob
+    ob.rotation_quaternion = look_quat(pos, Vector((0, 0, 1)) if abs(Vector(pos).normalized().y) > 0.9 else Vector((0, 1, 0))); ob.visible_camera = False; return ob
 area('key', (-1.8, 9.0, 3.2), 6.0, 5200, (1.0, 0.90, 0.76))
 area('rim', (4.5, 1.5, -4.0), 2.2, 1300, (1.0, 0.76, 0.52))
 
 # ---------- world: studio HDRI for light and reflections, warm dark gradient for the camera ----------
 w = bpy.data.worlds.new('w'); scene.world = w; w.use_nodes = True; n = w.node_tree.nodes; l = w.node_tree.links; n.clear()
 wo = n.new('ShaderNodeOutputWorld'); lp = n.new('ShaderNodeLightPath'); mix = n.new('ShaderNodeMixShader')
-be = n.new('ShaderNodeBackground'); be.inputs['Strength'].default_value = 1.0
+be = n.new('ShaderNodeBackground'); be.inputs['Strength'].default_value = 1.25
 hdir = os.path.join(bpy.utils.system_resource('DATAFILES'), 'studiolights', 'world')
 print('HDRI available:', sorted(os.listdir(hdir)) if os.path.isdir(hdir) else 'none')
-hp = os.path.join(hdir, 'interior.exr')
+hp = os.path.join(hdir, a.hdri + '.exr')
 if os.path.exists(hp):
     env = n.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(hp)
     tce = n.new('ShaderNodeTexCoord'); mpe = n.new('ShaderNodeMapping'); mpe.inputs['Rotation'].default_value = (0, 0, math.radians(120))
-    l.new(tce.outputs['Generated'], mpe.inputs['Vector']); l.new(mpe.outputs['Vector'], env.inputs['Vector']); l.new(env.outputs['Color'], be.inputs['Color'])
+    l.new(tce.outputs['Generated'], mpe.inputs['Vector']); l.new(mpe.outputs['Vector'], env.inputs['Vector']); tint = n.new('ShaderNodeMixRGB'); tint.blend_type = 'MULTIPLY'; tint.inputs['Fac'].default_value = 1.0; tint.inputs['Color2'].default_value = (1.0, 0.86, 0.68, 1)
+    l.new(env.outputs['Color'], tint.inputs['Color1']); l.new(tint.outputs['Color'], be.inputs['Color'])
 else:
     be.inputs['Color'].default_value = (0.9, 0.8, 0.7, 1)
 cx = 0.5 + 0.208 * S['shift']; sx, sy = 1.46, 1.15
@@ -154,10 +160,10 @@ mp.inputs['Scale'].default_value = (sx, sy, 1); mp.inputs['Location'].default_va
 gr = n.new('ShaderNodeTexGradient'); gr.gradient_type = 'SPHERICAL'
 ramp = n.new('ShaderNodeValToRGB'); ramp.color_ramp.interpolation = 'EASE'
 g = S['glow']; els = ramp.color_ramp.elements
-els[0].position = 0.0; els[0].color = (0.010, 0.0045, 0.0025, 1)
-els[1].position = 1.0; els[1].color = (0.055 + 0.125 * g, 0.022 + 0.050 * g, 0.009 + 0.015 * g, 1)
-e1 = els.new(0.42); e1.color = (0.030, 0.012, 0.0055, 1)
-e2 = els.new(0.74); e2.color = (0.062 + 0.02 * g, 0.025 + 0.008 * g, 0.010, 1)
+els[0].position = 0.0; els[0].color = (0.013, 0.006, 0.003, 1)
+els[1].position = 1.0; els[1].color = (0.07 + 0.17 * g, 0.028 + 0.066 * g, 0.011 + 0.019 * g, 1)
+e1 = els.new(0.42); e1.color = (0.040, 0.016, 0.007, 1)
+e2 = els.new(0.74); e2.color = (0.085 + 0.03 * g, 0.034 + 0.011 * g, 0.013, 1)
 bc = n.new('ShaderNodeBackground')
 l.new(tc.outputs['Window'], mp.inputs['Vector']); l.new(mp.outputs['Vector'], gr.inputs['Vector']); l.new(gr.outputs['Fac'], ramp.inputs['Fac']); l.new(ramp.outputs['Color'], bc.inputs['Color'])
 l.new(lp.outputs['Is Camera Ray'], mix.inputs['Fac']); l.new(be.outputs['Background'], mix.inputs[1]); l.new(bc.outputs['Background'], mix.inputs[2])
@@ -170,7 +176,7 @@ cam = add('cam', cd, root); cam.rotation_mode = 'QUATERNION'; scene.camera = cam
 
 def pose(s):
     pos = Vector((math.sin(s['az']) * s['rad'], s['h'], math.cos(s['az']) * s['rad']))
-    return pos, (-pos).to_track_quat('-Z', 'Y'), (0.35 + s['spin'] * 0.5, s['spin'] * 1.9, 0.12), -0.2189 * s['shift']
+    return pos, look_quat(pos), (0.35 + s['spin'] * 0.5, s['spin'] * 1.9, 0.12), -0.2189 * s['shift']
 
 # keys one frame before and after so Cycles can compute real motion blur for camera and knot
 prevq = None
