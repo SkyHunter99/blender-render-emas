@@ -1,224 +1,158 @@
-"""Gold torus knot, 8 second animation. Renders ONE frame per call so frames can be spread over many machines.
-usage: blender -b -noaudio --python-exit-code 1 -P scene.py -- --t 7.0 --out out/f0420.png --samples 128
-Scene is authored in a Y-up space (same numbers as the web version) under a root empty that turns it Z-up."""
-import bpy, sys, os, math, time, argparse, random
-import numpy as np
-from mathutils import Vector, Matrix
+# Worn "/" keycap, single still. Blender 4.2, Cycles CPU, transparent film.
+# Called as: blender -b -P scene.py -- --t <n> --hdri <name> --out <png> --samples <n>
+#   t < 7  -> small test (700 px);  t >= 7 -> full (2000 px)
+#   hdri "studio" -> three-quarter view;  "interior" -> low dramatic view
+import bpy, bmesh, sys, os, math
+from mathutils import Vector
 
-ap = argparse.ArgumentParser()
-ap.add_argument('--t', type=float, default=7.0)
-ap.add_argument('--out', default='out/frame.png')
-ap.add_argument('--samples', type=int, default=128)
-ap.add_argument('--scale', type=int, default=100)
-ap.add_argument('--fps', type=float, default=60.0)
-ap.add_argument('--hdri', default='studio')
-a = ap.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [])
-T0 = time.time()
+argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+def arg(name, default):
+    return argv[argv.index(name) + 1] if name in argv else default
+T = float(arg("--t", "1")); VIEW = arg("--hdri", "studio")
+OUT = os.path.abspath(arg("--out", "out/keycap.png")); SAMPLES = int(arg("--samples", "64"))
+RES = 2000 if T >= 7 else 700
 
-# ---------- timing (same beats as the web version) ----------
-clamp = lambda x: max(0.0, min(1.0, x))
-def look_quat(pos, up=Vector((0, 1, 0))):
-    # aim local -Z at the origin with +Y up inside the Y-up authoring space (to_track_quat assumes Z-up, which rolled the camera 90 degrees)
-    z = Vector(pos).normalized(); x = up.cross(z).normalized(); y = z.cross(x)
-    return Matrix((x, y, z)).transposed().to_quaternion()
-E_lin = lambda x: x
-E_out = lambda x: 1 - (1 - x) ** 3
-E_io = lambda x: 4 * x ** 3 if x < .5 else 1 - (-2 * x + 2) ** 3 / 2
-E_sine = lambda x: math.sin(x * math.pi / 2)
-def tw(t, start, dur, v0, v1, ease=E_lin):
-    return v0 + (v1 - v0) * ease(clamp((t - start) / dur))
+def lin(h):
+    h = h.lstrip("#"); out = []
+    for i in (0, 2, 4):
+        c = int(h[i:i+2], 16) / 255.0
+        out.append(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4)
+    return (out[0], out[1], out[2], 1.0)
+NAVY, GOLD, WORN = lin("101B45"), lin("E9B522"), lin("7C87A8")
 
-def state(t):
-    s = {}
-    s['form'] = tw(t, 0, 1.9, 0, 1, E_io)
-    s['solid'] = tw(t, 1.5, 0.55, 0, 1)
-    s['pfade'] = tw(t, 1.55, 0.5, 1, 0)
-    k = E_io(clamp((t - 2) / 3))
-    s['az'] = -0.55 + (0.62 + 0.55) * k + tw(t, 5, 3, 0, 0.08, E_sine)
-    s['rad'] = 14.2 + (10.6 - 14.2) * k
-    s['h'] = 0.5 + (1.15 - 0.5) * k
-    s['shift'] = k
-    s['spin'] = t / 8.0
-    s['glow'] = tw(t, 0.4, 1.6, 0.55, 1, E_out)
-    return s
-
-S = state(a.t)
-
-# ---------- empty scene ----------
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
-col = scene.collection
-def add(name, data, parent=None):
-    o = bpy.data.objects.new(name, data); col.objects.link(o)
-    if parent: o.parent = parent
-    return o
 
-root = add('root', None); root.rotation_euler = (math.pi / 2, 0, 0)      # Y-up authoring space
-rig = add('rig', None, root); rig.rotation_mode = 'ZYX'
+# ---------- keycap mesh ----------
+H, R, S1, DISH, N, EXP = 0.95, 0.13, 0.86, 0.15, 72, 5.0
+rings = [(1.0, 0.0), (1.0, 0.03)]
+for i in range(1, 7):
+    f = i / 6.0; rings.append((1.0 - (1.0 - S1) * f, 0.03 + f * (H - R - 0.03)))
+for j in range(1, 7):
+    a = j / 6.0 * math.pi / 2; rings.append((S1 - R * (1 - math.cos(a)), (H - R) + R * math.sin(a)))
+S2 = S1 - R
+for k in range(1, 12):
+    kk = 1 - k / 12.0; rings.append((S2 * kk, H - DISH * (1 - kk * kk)))
+bm = bmesh.new(); loops = []
+for s, z in rings:
+    loop = []
+    for i in range(N):
+        t = 2 * math.pi * i / N; c, sn = math.cos(t), math.sin(t)
+        x = math.copysign(abs(c) ** (2 / EXP), c) * s; y = math.copysign(abs(sn) ** (2 / EXP), sn) * s
+        loop.append(bm.verts.new((x, y, z)))
+    loops.append(loop)
+for a, b in zip(loops, loops[1:]):
+    for i in range(N):
+        bm.faces.new((a[i], a[(i + 1) % N], b[(i + 1) % N], b[i]))
+top = bm.verts.new((0, 0, H - DISH))
+for i in range(N):
+    bm.faces.new((loops[-1][i], loops[-1][(i + 1) % N], top))
+bm.faces.new(list(reversed(loops[0])))
+bm.normal_update()
+me = bpy.data.meshes.new("keycap"); bm.to_mesh(me); bm.free()
+for p in me.polygons: p.use_smooth = True
+key = bpy.data.objects.new("keycap", me); scene.collection.objects.link(key)
+key.modifiers.new("sub", "SUBSURF").levels = 1; key.modifiers["sub"].render_levels = 2
 
-# ---------- knot curve (same formula as three.js TorusKnotGeometry p=2 q=3) ----------
-P_, Q_, TUBE = 2, 3, 0.34
-def knot(u):                       # u in 0..1, numpy ok
-    ang = u * P_ * 2 * np.pi; cs = np.cos(Q_ / P_ * ang)
-    return np.stack([(2 + cs) * .5 * np.cos(ang), (2 + cs) * .5 * np.sin(ang), np.sin(Q_ / P_ * ang) * .5], -1)
+# ---------- material ----------
+mat = bpy.data.materials.new("plastic"); mat.use_nodes = True
+nt = mat.node_tree; nd = nt.nodes; lk = nt.links
+bsdf = nd["Principled BSDF"]
+def sock(v):
+    return v
+def math_n(op, a, b=None, c=None):
+    n = nd.new("ShaderNodeMath"); n.operation = op
+    for i, v in enumerate((a, b, c)):
+        if v is None: continue
+        if isinstance(v, (int, float)): n.inputs[i].default_value = v
+        else: lk.new(v, n.inputs[i])
+    return n.outputs[0]
+def smooth(v, lo, hi):
+    n = nd.new("ShaderNodeMapRange"); n.interpolation_type = "SMOOTHSTEP"
+    lk.new(v, n.inputs["Value"]); n.inputs["From Min"].default_value = lo; n.inputs["From Max"].default_value = hi
+    return n.outputs["Result"]
+def mixc(f, a, b):
+    n = nd.new("ShaderNodeMix"); n.data_type = "RGBA"
+    lk.new(f, n.inputs["Factor"])
+    for name, v in (("A", a), ("B", b)):
+        s = [i for i in n.inputs if i.name == name and i.type == "RGBA"][0]
+        if isinstance(v, tuple): s.default_value = v
+        else: lk.new(v, s)
+    return [o for o in n.outputs if o.type == "RGBA"][0]
+def noise(scale, detail=3.0):
+    n = nd.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = scale; n.inputs["Detail"].default_value = detail
+    lk.new(tc.outputs["Object"], n.inputs["Vector"]); return n.outputs["Fac"]
 
-cu = bpy.data.curves.new('knot', 'CURVE'); cu.dimensions = '3D'
-cu.bevel_depth = TUBE; cu.bevel_resolution = 20; cu.resolution_u = 6; cu.twist_mode = 'MINIMUM'
-sp = cu.splines.new('NURBS'); N = 240; sp.points.add(N - 1)
-for i, p in enumerate(knot(np.arange(N) / N)): sp.points[i].co = (p[0], p[1], p[2], 1.0)
-sp.use_cyclic_u = True; sp.order_u = 4; sp.use_smooth = True
-knot_ob = add('knot', cu, rig)
+tc = nd.new("ShaderNodeTexCoord"); sep = nd.new("ShaderNodeSeparateXYZ"); lk.new(tc.outputs["Object"], sep.inputs[0])
+X, Y, Z = sep.outputs
+r = math_n("SQRT", math_n("ADD", math_n("MULTIPLY", X, X), math_n("MULTIPLY", Y, Y)))
+rmax = math_n("MAXIMUM", math_n("ABSOLUTE", X), math_n("ABSOLUTE", Y))
+topm = smooth(Z, 0.74, 0.78)
+# "/" legend: band along direction 62 degrees
+ca, sa = math.cos(math.radians(62)), math.sin(math.radians(62))
+along = math_n("ADD", math_n("MULTIPLY", X, ca), math_n("MULTIPLY", Y, sa))
+across = math_n("SUBTRACT", math_n("MULTIPLY", X, sa), math_n("MULTIPLY", Y, ca))
+band = math_n("MULTIPLY", math_n("SUBTRACT", 1.0, smooth(math_n("ABSOLUTE", across), 0.085, 0.10)),
+              math_n("SUBTRACT", 1.0, smooth(math_n("ABSOLUTE", along), 0.46, 0.475)))
+legend = math_n("MULTIPLY", band, topm)
+# wear field: strongest where the finger lands (slightly below centre), broken up by noise
+dx = math_n("SUBTRACT", X, 0.04); dy = math_n("ADD", Y, 0.10)
+rf = math_n("SQRT", math_n("ADD", math_n("MULTIPLY", dx, dx), math_n("MULTIPLY", dy, dy)))
+press = math_n("SUBTRACT", 1.0, smooth(rf, 0.05, 0.50))
+wear = math_n("ADD", math_n("MULTIPLY", press, 0.75), math_n("MULTIPLY", noise(7.0, 5.0), 0.45))
+rubbed = smooth(wear, 0.52, 0.72)                       # 1 = legend rubbed away
+gold_f = math_n("MULTIPLY", legend, math_n("SUBTRACT", 1.0, rubbed))
+ghost_f = math_n("MULTIPLY", math_n("MULTIPLY", legend, rubbed), 0.30)
+# rim wear: lighter, matte chips along the top edge
+rim = math_n("MULTIPLY", math_n("MULTIPLY", smooth(Z, 0.80, 0.90), smooth(rmax, 0.60, 0.72)), smooth(noise(16.0, 6.0), 0.46, 0.58))
+rim = math_n("MULTIPLY", rim, 0.85)
+col = mixc(rim, NAVY, WORN)
+col = mixc(ghost_f, col, lin("5A6690"))
+col = mixc(gold_f, col, GOLD)
+lk.new(col, bsdf.inputs["Base Color"])
+polish = math_n("MULTIPLY", math_n("SUBTRACT", 1.0, smooth(rf, 0.10, 0.62)), topm)
+rough = math_n("ADD", math_n("SUBTRACT", 0.50, math_n("MULTIPLY", polish, 0.43)), math_n("MULTIPLY", rim, 0.30))
+rough = math_n("SUBTRACT", rough, math_n("MULTIPLY", gold_f, 0.12))
+lk.new(rough, bsdf.inputs["Roughness"])
+# fine plastic grain everywhere except the polished patch
+bump = nd.new("ShaderNodeBump"); bump.inputs["Distance"].default_value = 0.004
+lk.new(math_n("MULTIPLY", noise(260.0, 2.0), math_n("SUBTRACT", 1.0, polish)), bump.inputs["Height"])
+lk.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+me.materials.append(mat)
 
-def mat(name):
-    m = bpy.data.materials.new(name); m.use_nodes = True; m.node_tree.nodes.clear(); return m, m.node_tree.nodes, m.node_tree.links
-
-gold, n, l = mat('gold')
-o = n.new('ShaderNodeOutputMaterial'); b = n.new('ShaderNodeBsdfPrincipled')
-b.inputs['Base Color'].default_value = (1.0, 0.63, 0.17, 1); b.inputs['Metallic'].default_value = 1.0
-nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 240; nz.inputs['Detail'].default_value = 6
-mr = n.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = 0.17; mr.inputs['To Max'].default_value = 0.25
-l.new(nz.outputs['Fac'], mr.inputs['Value']); l.new(mr.outputs['Result'], b.inputs['Roughness'])
-b.inputs['Alpha'].default_value = clamp(S['solid'])
-l.new(b.outputs['BSDF'], o.inputs['Surface'])
-cu.materials.append(gold)
-if S['solid'] <= 0.0: knot_ob.hide_render = True
-
-def emit_mat(name, color, strength):
-    m, n, l = mat(name); o = n.new('ShaderNodeOutputMaterial'); e = n.new('ShaderNodeEmission')
-    e.inputs['Color'].default_value = (*color, 1); e.inputs['Strength'].default_value = strength
-    l.new(e.outputs['Emission'], o.inputs['Surface']); return m
-
-def ico(name, radius, material):
-    import bmesh
-    me = bpy.data.meshes.new(name); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=radius); bm.to_mesh(me); bm.free()
-    me.materials.append(material); return me
-
-def cloud(name, pts, radius, material, parent):
-    me = bpy.data.meshes.new(name); me.vertices.add(len(pts)); me.vertices.foreach_set('co', np.asarray(pts, dtype=np.float32).ravel()); me.update()
-    holder = add(name, me, parent); holder.instance_type = 'VERTS'
-    add(name + '_dot', ico(name + '_dot', radius, material), holder)
-    return holder
-
-# ---------- particles that form the knot (0 to 2 s) ----------
-rng = np.random.default_rng(20261223)
-if S['pfade'] > 0.001:
-    M = 26000
-    u = rng.random(M); v = rng.random(M) * 2 * np.pi; d = rng.random(M)
-    p0 = knot(u); p1 = knot(u + 1e-4); Tn = p1 - p0; Nn = p1 + p0
-    Bn = np.cross(Tn, Nn); Nn = np.cross(Bn, Tn)
-    Bn /= np.linalg.norm(Bn, axis=1, keepdims=True); Nn /= np.linalg.norm(Nn, axis=1, keepdims=True)
-    target = p0 + (TUBE + 0.006) * (np.cos(v)[:, None] * Nn + np.sin(v)[:, None] * Bn)
-    dirs = rng.normal(size=(M, 3)); dirs /= np.linalg.norm(dirs, axis=1, keepdims=True)
-    start = dirs * (3.5 + 6.5 * rng.random(M))[:, None]
-    e = np.clip(S['form'] * 1.35 - d * 0.35, 0, 1); e = np.where(e < .5, 4 * e ** 3, 1 - (-2 * e + 2) ** 3 / 2)
-    sw = (1 - e) * 1.8; c, s_ = np.cos(sw), np.sin(sw)                     # swirl around Y while flying in
-    st = np.stack([start[:, 0] * c + start[:, 2] * s_, start[:, 1], -start[:, 0] * s_ + start[:, 2] * c], -1)
-    pos = st + (target - st) * e[:, None]
-    cloud('spark', pos, 0.011 * (0.45 + 0.55 * S['pfade']), emit_mat('spark', (1.0, 0.56, 0.17), 9.0 * S['pfade']), rig)
-
-# ---------- dust for depth (kept 3+ units away from the camera path) ----------
-D = 460
-dd = rng.normal(size=(D, 3)); dd /= np.linalg.norm(dd, axis=1, keepdims=True)
-dp = dd * (7.4 * rng.random(D) ** (1 / 3))[:, None]; dp[:, 1] *= 0.68
-vel = rng.normal(size=(D, 3)) * 0.035; vel[:, 1] += 0.03
-dp = dp + vel * a.t
-far = np.linalg.norm(dp, axis=1) > 2.4                                     # keep the air right around the knot clean
-dust_m = emit_mat('dust', (1.0, 0.66, 0.34), 1.1)
-cloud('dustA', dp[far][:300], 0.0045, dust_m, root); cloud('dustB', dp[far][300:], 0.008, dust_m, root)
-
-# ---------- floor: catches the soft shadow only ----------
-fm = bpy.data.meshes.new('floor'); Y = -2.25; R = 60
-fm.from_pydata([(-R, Y, R), (R, Y, R), (R, Y, -R), (-R, Y, -R)], [], [(0, 1, 2, 3)]); fm.update()
-floor = add('floor', fm, root); floor.is_shadow_catcher = True; floor.visible_glossy = False
-dm, n, l = mat('floor'); o = n.new('ShaderNodeOutputMaterial'); df = n.new('ShaderNodeBsdfDiffuse'); l.new(df.outputs['BSDF'], o.inputs['Surface']); fm.materials.append(dm)
-
-# ---------- lights ----------
-def area(name, pos, size, watts, color):
-    L = bpy.data.lights.new(name, 'AREA'); L.shape = 'DISK'; L.size = size; L.energy = watts; L.color = color
-    ob = add(name, L, root); ob.location = pos; ob.rotation_mode = 'QUATERNION'
-    ob.rotation_quaternion = look_quat(pos, Vector((0, 0, 1)) if abs(Vector(pos).normalized().y) > 0.9 else Vector((0, 1, 0))); ob.visible_camera = False; return ob
-area('key', (-1.8, 9.0, 3.2), 6.0, 5200, (1.0, 0.90, 0.76))
-area('rim', (4.5, 1.5, -4.0), 2.2, 1300, (1.0, 0.76, 0.52))
-
-# ---------- world: studio HDRI for light and reflections, warm dark gradient for the camera ----------
-w = bpy.data.worlds.new('w'); scene.world = w; w.use_nodes = True; n = w.node_tree.nodes; l = w.node_tree.links; n.clear()
-wo = n.new('ShaderNodeOutputWorld'); lp = n.new('ShaderNodeLightPath'); mix = n.new('ShaderNodeMixShader')
-be = n.new('ShaderNodeBackground'); be.inputs['Strength'].default_value = 1.25
-hdir = os.path.join(bpy.utils.system_resource('DATAFILES'), 'studiolights', 'world')
-print('HDRI available:', sorted(os.listdir(hdir)) if os.path.isdir(hdir) else 'none')
-hp = os.path.join(hdir, a.hdri + '.exr')
-if os.path.exists(hp):
-    env = n.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(hp)
-    tce = n.new('ShaderNodeTexCoord'); mpe = n.new('ShaderNodeMapping'); mpe.inputs['Rotation'].default_value = (0, 0, math.radians(120))
-    l.new(tce.outputs['Generated'], mpe.inputs['Vector']); l.new(mpe.outputs['Vector'], env.inputs['Vector']); tint = n.new('ShaderNodeMixRGB'); tint.blend_type = 'MULTIPLY'; tint.inputs['Fac'].default_value = 1.0; tint.inputs['Color2'].default_value = (1.0, 0.86, 0.68, 1)
-    l.new(env.outputs['Color'], tint.inputs['Color1']); l.new(tint.outputs['Color'], be.inputs['Color'])
+# ---------- camera, lights ----------
+if VIEW == "interior":
+    cam_pos, lens, target = Vector((3.9, -4.3, 1.75)), 62, Vector((0.05, 0.0, 0.42))
 else:
-    be.inputs['Color'].default_value = (0.9, 0.8, 0.7, 1)
-cx = 0.5 + 0.208 * S['shift']; sx, sy = 1.46, 1.15
-tc = n.new('ShaderNodeTexCoord'); mp = n.new('ShaderNodeMapping')
-mp.inputs['Scale'].default_value = (sx, sy, 1); mp.inputs['Location'].default_value = (-cx * sx, -0.5 * sy, 0)
-gr = n.new('ShaderNodeTexGradient'); gr.gradient_type = 'SPHERICAL'
-ramp = n.new('ShaderNodeValToRGB'); ramp.color_ramp.interpolation = 'EASE'
-g = S['glow']; els = ramp.color_ramp.elements
-els[0].position = 0.0; els[0].color = (0.013, 0.006, 0.003, 1)
-els[1].position = 1.0; els[1].color = (0.07 + 0.17 * g, 0.028 + 0.066 * g, 0.011 + 0.019 * g, 1)
-e1 = els.new(0.42); e1.color = (0.040, 0.016, 0.007, 1)
-e2 = els.new(0.74); e2.color = (0.085 + 0.03 * g, 0.034 + 0.011 * g, 0.013, 1)
-bc = n.new('ShaderNodeBackground')
-l.new(tc.outputs['Window'], mp.inputs['Vector']); l.new(mp.outputs['Vector'], gr.inputs['Vector']); l.new(gr.outputs['Fac'], ramp.inputs['Fac']); l.new(ramp.outputs['Color'], bc.inputs['Color'])
-l.new(lp.outputs['Is Camera Ray'], mix.inputs['Fac']); l.new(be.outputs['Background'], mix.inputs[1]); l.new(bc.outputs['Background'], mix.inputs[2])
-l.new(mix.outputs['Shader'], wo.inputs['Surface'])
+    cam_pos, lens, target = Vector((3.1, -3.5, 3.6)), 55, Vector((0.05, 0.0, 0.36))
+cd = bpy.data.cameras.new("cam"); cd.lens = lens
+cam = bpy.data.objects.new("cam", cd); scene.collection.objects.link(cam); scene.camera = cam
+cam.location = cam_pos; cam.rotation_euler = (target - cam_pos).to_track_quat("-Z", "Y").to_euler()
+# turn the key so "/" reads upright toward the camera, with a slight attitude
+key.rotation_euler[2] = math.atan2(cam_pos.x, -cam_pos.y) - math.radians(14)
 
-# ---------- camera (three.js: fov 30 vertical, filmOffset -7.3 on a 35 mm gauge) ----------
-cd = bpy.data.cameras.new('cam'); cd.sensor_fit = 'VERTICAL'; cd.sensor_height = 24; cd.lens = 12 / math.tan(math.radians(15)); cd.clip_end = 300
-cd.dof.use_dof = True; cd.dof.aperture_fstop = 0.5; cd.dof.aperture_blades = 0
-cam = add('cam', cd, root); cam.rotation_mode = 'QUATERNION'; scene.camera = cam
+def area(name, loc, energy, size, color=(1, 1, 1)):
+    d = bpy.data.lights.new(name, "AREA"); d.energy = energy; d.size = size; d.color = color
+    o = bpy.data.objects.new(name, d); scene.collection.objects.link(o); o.location = loc
+    o.rotation_euler = (Vector((0, 0, 0.4)) - Vector(loc)).to_track_quat("-Z", "Y").to_euler(); return o
+area("key", (-3.2, -2.6, 5.2), 1500, 1.1)
+area("soft", (0.6, 1.2, 6.5), 500, 5.0)
+area("rim", (3.4, 4.2, 2.6), 900, 1.6, (1.0, 0.93, 0.8))
+area("fill", (4.5, -4.5, 1.2), 160, 4.0)
+world = bpy.data.worlds.new("w"); scene.world = world; world.use_nodes = True
+world.node_tree.nodes["Background"].inputs[0].default_value = (0.22, 0.24, 0.30, 1); world.node_tree.nodes["Background"].inputs[1].default_value = 0.6
 
-def pose(s):
-    pos = Vector((math.sin(s['az']) * s['rad'], s['h'], math.cos(s['az']) * s['rad']))
-    return pos, look_quat(pos), (0.35 + s['spin'] * 0.5, s['spin'] * 1.9, 0.12), -0.2189 * s['shift']
+pm = bpy.data.meshes.new("floor"); pm.from_pydata([(-12, -12, 0), (12, -12, 0), (12, 12, 0), (-12, 12, 0)], [], [(0, 1, 2, 3)])
+floor = bpy.data.objects.new("floor", pm); scene.collection.objects.link(floor); floor.is_shadow_catcher = True
 
-# keys one frame before and after so Cycles can compute real motion blur for camera and knot
-prevq = None
-for f, dt in ((0, -1 / a.fps), (1, 0.0), (2, 1 / a.fps)):
-    pos, q, rot, shift = pose(state(a.t + dt))
-    if prevq is not None and prevq.dot(q) < 0: q.negate()
-    prevq = q.copy()
-    cam.location = pos; cam.rotation_quaternion = q; cd.shift_x = shift; rig.rotation_euler = rot
-    cam.keyframe_insert('location', frame=f); cam.keyframe_insert('rotation_quaternion', frame=f)
-    cd.keyframe_insert('shift_x', frame=f); rig.keyframe_insert('rotation_euler', frame=f)
-pos, q, rot, shift = pose(S)
-cd.dof.focus_distance = pos.length
-scene.frame_start = 0; scene.frame_end = 2; scene.render.fps = int(a.fps); scene.frame_set(1)
-
-# ---------- render settings ----------
-r = scene.render; r.engine = 'CYCLES'; c = scene.cycles
-c.device = 'CPU'; c.samples = a.samples; c.use_adaptive_sampling = True; c.adaptive_threshold = 0.015
-c.use_denoising = True
-try: c.denoiser = 'OPENIMAGEDENOISE'
-except Exception as ex: print('denoiser fallback', ex)
-c.max_bounces = 6; c.caustics_reflective = False; c.caustics_refractive = False; c.sample_clamp_indirect = 8
-r.use_motion_blur = True; r.motion_blur_shutter = 0.5
-r.resolution_x = 1920; r.resolution_y = 1080; r.resolution_percentage = a.scale
-r.film_transparent = False; r.dither_intensity = 1.0; r.use_persistent_data = False
-r.image_settings.file_format = 'PNG'; r.image_settings.color_mode = 'RGB'; r.image_settings.color_depth = '8'; r.image_settings.compression = 30
-vs = scene.view_settings
-for vt, look in (('AgX', 'AgX - Medium High Contrast'), ('Filmic', 'Medium High Contrast')):
-    try: vs.view_transform = vt; vs.look = look; break
-    except Exception as ex: print('view transform fallback', ex)
-print('view:', vs.view_transform, '|', vs.look)
-
-# ---------- thin bloom ----------
-scene.use_nodes = True; nt = scene.node_tree; nt.nodes.clear()
-rl = nt.nodes.new('CompositorNodeRLayers'); gl = nt.nodes.new('CompositorNodeGlare'); co = nt.nodes.new('CompositorNodeComposite')
-try:
-    gl.glare_type = 'FOG_GLOW'; gl.quality = 'HIGH'; gl.threshold = 1.6; gl.size = 7; gl.mix = -0.62
-except Exception as ex: print('glare settings fallback', ex)
-nt.links.new(rl.outputs['Image'], gl.inputs['Image']); nt.links.new(gl.outputs['Image'], co.inputs['Image'])
-
-out = os.path.abspath(a.out); os.makedirs(os.path.dirname(out), exist_ok=True); r.filepath = out
-print('STATE', {k: round(v, 4) for k, v in S.items()}, 'setup %.1fs' % (time.time() - T0))
-T1 = time.time()
+# ---------- render ----------
+scene.render.engine = "CYCLES"; scene.cycles.device = "CPU"; scene.cycles.samples = SAMPLES
+try: scene.cycles.use_denoising = True
+except Exception: pass
+scene.render.film_transparent = True
+scene.render.resolution_x = RES; scene.render.resolution_y = RES; scene.render.resolution_percentage = 100
+scene.view_settings.view_transform = "Standard"; scene.view_settings.look = "None"
+scene.render.image_settings.file_format = "PNG"; scene.render.image_settings.color_mode = "RGBA"
+os.makedirs(os.path.dirname(OUT), exist_ok=True); scene.render.filepath = OUT
 bpy.ops.render.render(write_still=True)
-if not os.path.exists(out): raise SystemExit('render produced no file: ' + out)
-print('RENDER_SECONDS %.1f t=%s samples=%d threads=%d' % (time.time() - T1, a.t, a.samples, os.cpu_count()))
+print("SAVED", OUT, RES, SAMPLES, VIEW)
