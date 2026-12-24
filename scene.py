@@ -92,30 +92,30 @@ topm = smooth(Z, 0.74, 0.78)
 ca, sa = math.cos(math.radians(62)), math.sin(math.radians(62))
 along = math_n("ADD", math_n("MULTIPLY", X, ca), math_n("MULTIPLY", Y, sa))
 across = math_n("SUBTRACT", math_n("MULTIPLY", X, sa), math_n("MULTIPLY", Y, ca))
-band = math_n("MULTIPLY", math_n("SUBTRACT", 1.0, smooth(math_n("ABSOLUTE", across), 0.085, 0.10)),
-              math_n("SUBTRACT", 1.0, smooth(math_n("ABSOLUTE", along), 0.46, 0.475)))
+band = math_n("MULTIPLY", math_n("SUBTRACT", 1.0, smooth(math_n("ABSOLUTE", across), 0.105, 0.118)),
+              math_n("SUBTRACT", 1.0, smooth(math_n("ABSOLUTE", along), 0.54, 0.553)))
 legend = math_n("MULTIPLY", band, topm)
 # wear field: strongest where the finger lands (slightly below centre), broken up by noise
-dx = math_n("SUBTRACT", X, 0.04); dy = math_n("ADD", Y, 0.10)
+dx = math_n("ADD", X, 0.06); dy = math_n("ADD", Y, 0.20)
 rf = math_n("SQRT", math_n("ADD", math_n("MULTIPLY", dx, dx), math_n("MULTIPLY", dy, dy)))
-press = math_n("SUBTRACT", 1.0, smooth(rf, 0.05, 0.50))
-wear = math_n("ADD", math_n("MULTIPLY", press, 0.75), math_n("MULTIPLY", noise(7.0, 5.0), 0.45))
-rubbed = smooth(wear, 0.52, 0.72)                       # 1 = legend rubbed away
+press = math_n("SUBTRACT", 1.0, smooth(rf, 0.05, 0.42))
+wear = math_n("ADD", math_n("MULTIPLY", press, 0.62), math_n("MULTIPLY", noise(9.0, 6.0), 0.60))
+rubbed = smooth(wear, 0.60, 0.66)                       # 1 = legend rubbed away
 gold_f = math_n("MULTIPLY", legend, math_n("SUBTRACT", 1.0, rubbed))
-ghost_f = math_n("MULTIPLY", math_n("MULTIPLY", legend, rubbed), 0.30)
+ghost_f = math_n("MULTIPLY", math_n("MULTIPLY", legend, rubbed), 0.16)
 # rim wear: lighter, matte chips along the top edge
-rim = math_n("MULTIPLY", math_n("MULTIPLY", smooth(Z, 0.80, 0.90), smooth(rmax, 0.60, 0.72)), smooth(noise(16.0, 6.0), 0.46, 0.58))
-rim = math_n("MULTIPLY", rim, 0.85)
+rim = math_n("MULTIPLY", math_n("MULTIPLY", smooth(Z, 0.80, 0.90), smooth(rmax, 0.67, 0.74)), smooth(noise(22.0, 6.0), 0.52, 0.60))
+rim = math_n("MULTIPLY", rim, 0.35)
 col = mixc(rim, NAVY, WORN)
 col = mixc(ghost_f, col, lin("5A6690"))
 col = mixc(gold_f, col, GOLD)
 lk.new(col, bsdf.inputs["Base Color"])
 polish = math_n("MULTIPLY", math_n("SUBTRACT", 1.0, smooth(rf, 0.10, 0.62)), topm)
-rough = math_n("ADD", math_n("SUBTRACT", 0.50, math_n("MULTIPLY", polish, 0.43)), math_n("MULTIPLY", rim, 0.30))
+rough = math_n("ADD", math_n("SUBTRACT", 0.50, math_n("MULTIPLY", polish, 0.43)), math_n("MULTIPLY", rim, -0.6))
 rough = math_n("SUBTRACT", rough, math_n("MULTIPLY", gold_f, 0.12))
 lk.new(rough, bsdf.inputs["Roughness"])
 # fine plastic grain everywhere except the polished patch
-bump = nd.new("ShaderNodeBump"); bump.inputs["Distance"].default_value = 0.004
+bump = nd.new("ShaderNodeBump"); bump.inputs["Distance"].default_value = 0.0012
 lk.new(math_n("MULTIPLY", noise(260.0, 2.0), math_n("SUBTRACT", 1.0, polish)), bump.inputs["Height"])
 lk.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
 me.materials.append(mat)
@@ -135,12 +135,12 @@ def area(name, loc, energy, size, color=(1, 1, 1)):
     d = bpy.data.lights.new(name, "AREA"); d.energy = energy; d.size = size; d.color = color
     o = bpy.data.objects.new(name, d); scene.collection.objects.link(o); o.location = loc
     o.rotation_euler = (Vector((0, 0, 0.4)) - Vector(loc)).to_track_quat("-Z", "Y").to_euler(); return o
-area("key", (-3.2, -2.6, 5.2), 1500, 1.1)
-area("soft", (0.6, 1.2, 6.5), 500, 5.0)
-area("rim", (3.4, 4.2, 2.6), 900, 1.6, (1.0, 0.93, 0.8))
-area("fill", (4.5, -4.5, 1.2), 160, 4.0)
+area("key", (-3.2, -2.6, 5.2), 520, 1.1)
+area("soft", (0.6, 1.2, 6.5), 110, 5.0)
+area("rim", (3.4, 4.2, 2.6), 420, 1.6, (1.0, 0.93, 0.8))
+area("fill", (4.5, -4.5, 1.2), 70, 4.0)
 world = bpy.data.worlds.new("w"); scene.world = world; world.use_nodes = True
-world.node_tree.nodes["Background"].inputs[0].default_value = (0.22, 0.24, 0.30, 1); world.node_tree.nodes["Background"].inputs[1].default_value = 0.6
+world.node_tree.nodes["Background"].inputs[0].default_value = (0.22, 0.24, 0.30, 1); world.node_tree.nodes["Background"].inputs[1].default_value = 0.3
 
 pm = bpy.data.meshes.new("floor"); pm.from_pydata([(-12, -12, 0), (12, -12, 0), (12, 12, 0), (-12, 12, 0)], [], [(0, 1, 2, 3)])
 floor = bpy.data.objects.new("floor", pm); scene.collection.objects.link(floor); floor.is_shadow_catcher = True
