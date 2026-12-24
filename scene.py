@@ -80,11 +80,11 @@ def mat_navy_worn():
     bsdf = n['Principled BSDF']
     bsdf.inputs['Base Color'].default_value = hexcol('#101B45')
     noise = n.new('ShaderNodeTexNoise')
-    noise.inputs['Scale'].default_value = 7.0
+    noise.inputs['Scale'].default_value = 14.0
     noise.inputs['Detail'].default_value = 8.0
     ramp = n.new('ShaderNodeValToRGB')
-    ramp.color_ramp.elements[0].position = 0.40
-    ramp.color_ramp.elements[1].position = 0.70
+    ramp.color_ramp.elements[0].position = 0.52
+    ramp.color_ramp.elements[1].position = 0.80
     l.new(noise.outputs['Fac'], ramp.inputs['Fac'])
     l.new(ramp.outputs['Color'], bsdf.inputs['Roughness'])
     return m
@@ -122,12 +122,12 @@ bpy.ops.object.modifier_apply(modifier='Aus')
 bpy.data.objects.remove(dish, do_unlink=True)
 
 # Tanda "/" emas, duduk di dasar cekungan
-bpy.ops.object.text_add(location=(-0.52, -0.52, 0.24))
+bpy.ops.object.text_add(location=(-0.62, -0.62, 0.22))
 txt = bpy.context.active_object
 txt.name = 'Slash'
 txt.data.body = '/'
-txt.data.size = 1.5
-txt.data.extrude = 0.10
+txt.data.size = 1.8
+txt.data.extrude = 0.14
 txt.data.materials.append(gold)
 bpy.ops.object.convert(target='MESH')
 txt = bpy.context.active_object
@@ -142,7 +142,7 @@ cam_data = bpy.data.cameras.new('Cam')
 cam_data.lens = 60
 cam = bpy.data.objects.new('Cam', cam_data)
 bpy.context.collection.objects.link(cam)
-cam.location = (3.0, -4.6, 2.3)
+cam.location = (2.6, -4.0, 3.6)
 look_at(cam, (0, 0, 0.15))
 scn.camera = cam
 
