@@ -105,7 +105,7 @@ gold_f = math_n("MULTIPLY", legend, math_n("SUBTRACT", 1.0, rubbed))
 ghost_f = math_n("MULTIPLY", math_n("MULTIPLY", legend, rubbed), 0.16)
 # rim wear: lighter, matte chips along the top edge
 rim = math_n("MULTIPLY", math_n("MULTIPLY", smooth(Z, 0.80, 0.90), smooth(rmax, 0.67, 0.74)), smooth(noise(22.0, 6.0), 0.52, 0.60))
-rim = math_n("MULTIPLY", rim, 0.35)
+rim = math_n("MULTIPLY", rim, 0.0)
 col = mixc(rim, NAVY, WORN)
 col = mixc(ghost_f, col, lin("5A6690"))
 col = mixc(gold_f, col, GOLD)
