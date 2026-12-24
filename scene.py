@@ -87,6 +87,17 @@ bev.segments = 12
 bpy.ops.object.shade_smooth()
 bpy.context.view_layer.objects.active = key
 bpy.ops.object.modifier_apply(modifier='Bevel')
+sub = key.modifiers.new('Sub', 'SUBSURF')
+sub.levels = 2
+sub.render_levels = 2
+bpy.ops.object.modifier_apply(modifier='Sub')
+wear_tex = bpy.data.textures.new('Wear', 'CLOUDS')
+wear_tex.noise_scale = 0.22
+disp = key.modifiers.new('Aus2', 'DISPLACE')
+disp.texture = wear_tex
+disp.strength = 0.035
+disp.mid_level = 0.5
+bpy.ops.object.modifier_apply(modifier='Aus2')
 
 # Permukaan cekung karena ditekan berulang: bola besar yang sedikit masuk ke bagian atas
 TOP = 0.45
@@ -103,12 +114,12 @@ bpy.ops.object.modifier_apply(modifier='Aus')
 bpy.data.objects.remove(dish, do_unlink=True)
 
 # Tanda "/" emas, duduk di dasar cekungan
-bpy.ops.object.text_add(location=(-0.42, -0.36, 0.30))
+bpy.ops.object.text_add(location=(-0.46, -0.40, 0.26))
 txt = bpy.context.active_object
 txt.name = 'Slash'
 txt.data.body = '/'
 txt.data.size = 1.05
-txt.data.extrude = 0.025
+txt.data.extrude = 0.16
 txt.data.materials.append(gold)
 bpy.ops.object.convert(target='MESH')
 txt = bpy.context.active_object
@@ -123,7 +134,7 @@ cam_data = bpy.data.cameras.new('Cam')
 cam_data.lens = 60
 cam = bpy.data.objects.new('Cam', cam_data)
 bpy.context.collection.objects.link(cam)
-cam.location = (3.4, -5.2, 1.5)
+cam.location = (3.4, -5.2, 0.9)
 look_at(cam, (0, 0, 0.15))
 scn.camera = cam
 
