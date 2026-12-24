@@ -71,7 +71,25 @@ def mat_gold_worn():
     l.new(mix.outputs['Color'], bsdf.inputs['Base Color'])
     return m
 
-navy = mat_plain('Navy', '#101B45', 0.38)
+def mat_navy_worn():
+    m = bpy.data.materials.new('NavyWorn')
+    m.use_nodes = True
+    nt = m.node_tree
+    n = nt.nodes
+    l = nt.links
+    bsdf = n['Principled BSDF']
+    bsdf.inputs['Base Color'].default_value = hexcol('#101B45')
+    noise = n.new('ShaderNodeTexNoise')
+    noise.inputs['Scale'].default_value = 7.0
+    noise.inputs['Detail'].default_value = 8.0
+    ramp = n.new('ShaderNodeValToRGB')
+    ramp.color_ramp.elements[0].position = 0.40
+    ramp.color_ramp.elements[1].position = 0.70
+    l.new(noise.outputs['Fac'], ramp.inputs['Fac'])
+    l.new(ramp.outputs['Color'], bsdf.inputs['Roughness'])
+    return m
+
+navy = mat_navy_worn()
 gold = mat_gold_worn()
 
 # Badan tombol: kubus dengan tepi terkikis (bevel lebar, banyak segmen)
@@ -87,17 +105,7 @@ bev.segments = 12
 bpy.ops.object.shade_smooth()
 bpy.context.view_layer.objects.active = key
 bpy.ops.object.modifier_apply(modifier='Bevel')
-sub = key.modifiers.new('Sub', 'SUBSURF')
-sub.levels = 2
-sub.render_levels = 2
-bpy.ops.object.modifier_apply(modifier='Sub')
-wear_tex = bpy.data.textures.new('Wear', 'CLOUDS')
-wear_tex.noise_scale = 0.22
-disp = key.modifiers.new('Aus2', 'DISPLACE')
-disp.texture = wear_tex
-disp.strength = 0.035
-disp.mid_level = 0.5
-bpy.ops.object.modifier_apply(modifier='Aus2')
+
 
 # Permukaan cekung karena ditekan berulang: bola besar yang sedikit masuk ke bagian atas
 TOP = 0.45
@@ -114,12 +122,12 @@ bpy.ops.object.modifier_apply(modifier='Aus')
 bpy.data.objects.remove(dish, do_unlink=True)
 
 # Tanda "/" emas, duduk di dasar cekungan
-bpy.ops.object.text_add(location=(-0.46, -0.40, 0.26))
+bpy.ops.object.text_add(location=(-0.52, -0.52, 0.24))
 txt = bpy.context.active_object
 txt.name = 'Slash'
 txt.data.body = '/'
-txt.data.size = 1.05
-txt.data.extrude = 0.16
+txt.data.size = 1.5
+txt.data.extrude = 0.10
 txt.data.materials.append(gold)
 bpy.ops.object.convert(target='MESH')
 txt = bpy.context.active_object
@@ -134,7 +142,7 @@ cam_data = bpy.data.cameras.new('Cam')
 cam_data.lens = 60
 cam = bpy.data.objects.new('Cam', cam_data)
 bpy.context.collection.objects.link(cam)
-cam.location = (3.4, -5.2, 0.9)
+cam.location = (3.0, -4.6, 2.3)
 look_at(cam, (0, 0, 0.15))
 scn.camera = cam
 
