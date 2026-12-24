@@ -92,17 +92,17 @@ topm = smooth(Z, 0.74, 0.78)
 ca, sa = math.cos(math.radians(62)), math.sin(math.radians(62))
 along = math_n("ADD", math_n("MULTIPLY", X, ca), math_n("MULTIPLY", Y, sa))
 across = math_n("SUBTRACT", math_n("MULTIPLY", X, sa), math_n("MULTIPLY", Y, ca))
-band = math_n("MULTIPLY", math_n("SUBTRACT", 1.0, smooth(math_n("ABSOLUTE", across), 0.105, 0.118)),
-              math_n("SUBTRACT", 1.0, smooth(math_n("ABSOLUTE", along), 0.54, 0.553)))
+band = math_n("MULTIPLY", math_n("SUBTRACT", 1.0, smooth(math_n("ABSOLUTE", across), 0.135, 0.148)),
+              math_n("SUBTRACT", 1.0, smooth(math_n("ABSOLUTE", along), 0.60, 0.613)))
 legend = math_n("MULTIPLY", band, topm)
 # wear field: strongest where the finger lands (slightly below centre), broken up by noise
 dx = math_n("ADD", X, 0.06); dy = math_n("ADD", Y, 0.20)
 rf = math_n("SQRT", math_n("ADD", math_n("MULTIPLY", dx, dx), math_n("MULTIPLY", dy, dy)))
-press = math_n("SUBTRACT", 1.0, smooth(rf, 0.05, 0.42))
-wear = math_n("ADD", math_n("MULTIPLY", press, 0.62), math_n("MULTIPLY", noise(9.0, 6.0), 0.60))
-rubbed = smooth(wear, 0.60, 0.66)                       # 1 = legend rubbed away
+press = math_n("SUBTRACT", 1.0, smooth(rf, 0.02, 0.62))
+wear = math_n("ADD", math_n("MULTIPLY", press, 0.80), math_n("MULTIPLY", noise(34.0, 8.0), 0.34))
+rubbed = smooth(wear, 0.42, 0.86)                       # 1 = legend rubbed away
 gold_f = math_n("MULTIPLY", legend, math_n("SUBTRACT", 1.0, rubbed))
-ghost_f = math_n("MULTIPLY", math_n("MULTIPLY", legend, rubbed), 0.16)
+ghost_f = math_n("MULTIPLY", math_n("MULTIPLY", legend, rubbed), 0.22)
 # rim wear: lighter, matte chips along the top edge
 rim = math_n("MULTIPLY", math_n("MULTIPLY", smooth(Z, 0.80, 0.90), smooth(rmax, 0.67, 0.74)), smooth(noise(22.0, 6.0), 0.52, 0.60))
 rim = math_n("MULTIPLY", rim, 0.0)
@@ -124,20 +124,20 @@ me.materials.append(mat)
 if VIEW == "interior":
     cam_pos, lens, target = Vector((3.9, -4.3, 1.75)), 62, Vector((0.05, 0.0, 0.42))
 else:
-    cam_pos, lens, target = Vector((3.1, -3.5, 3.6)), 55, Vector((0.05, 0.0, 0.36))
+    cam_pos, lens, target = Vector((2.0, -2.5, 5.6)), 60, Vector((0.0, 0.0, 0.40))
 cd = bpy.data.cameras.new("cam"); cd.lens = lens
 cam = bpy.data.objects.new("cam", cd); scene.collection.objects.link(cam); scene.camera = cam
 cam.location = cam_pos; cam.rotation_euler = (target - cam_pos).to_track_quat("-Z", "Y").to_euler()
 # turn the key so "/" reads upright toward the camera, with a slight attitude
-key.rotation_euler[2] = math.atan2(cam_pos.x, -cam_pos.y) - math.radians(14)
+key.rotation_euler[2] = math.atan2(cam_pos.x, -cam_pos.y) - math.radians(4)
 
 def area(name, loc, energy, size, color=(1, 1, 1)):
     d = bpy.data.lights.new(name, "AREA"); d.energy = energy; d.size = size; d.color = color
     o = bpy.data.objects.new(name, d); scene.collection.objects.link(o); o.location = loc
     o.rotation_euler = (Vector((0, 0, 0.4)) - Vector(loc)).to_track_quat("-Z", "Y").to_euler(); return o
-area("key", (-3.2, -2.6, 5.2), 520, 1.1)
-area("soft", (0.6, 1.2, 6.5), 110, 5.0)
-area("rim", (3.4, 4.2, 2.6), 420, 1.6, (1.0, 0.93, 0.8))
+area("key", (-3.2, -2.6, 5.2), 340, 1.1)
+area("soft", (0.6, 1.2, 6.5), 70, 5.0)
+area("rim", (3.4, 4.2, 2.6), 300, 1.6, (1.0, 0.93, 0.8))
 area("fill", (4.5, -4.5, 1.2), 70, 4.0)
 world = bpy.data.worlds.new("w"); scene.world = world; world.use_nodes = True
 world.node_tree.nodes["Background"].inputs[0].default_value = (0.22, 0.24, 0.30, 1); world.node_tree.nodes["Background"].inputs[1].default_value = 0.3
