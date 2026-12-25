@@ -27,7 +27,7 @@ def frame(f):
     sp = np.hypot(R.u, R.v); gz = np.abs(np.gradient(R.b+R.h, cell, axis=1))+np.abs(np.gradient(R.b+R.h, cell, axis=0)); R.foam = np.clip(R.foam+.10*np.clip(gz*sp-.42, 0, 1), 0, 1)
     # the whole reach shifts with the factory release, stronger upstream and along the outfall side
     tgt = np.stack([np.interp(f-10+YY*.8+5*np.sin(XX*.8+YY*.3), np.arange(-60, 200), TB[:, c]) for c in range(3)], -1)
-    dye += (tgt-dye)*.10; mud = np.clip(.18+.22*np.sin(XX*1.3+YY*.5+R.v), 0, .45)[..., None]; return (R.b+np.where(R.h > .012, R.h, -.05)+z0).astype(np.float32), (dye*(1-mud*.55)+MUD*mud*.55).astype(np.float32), R.foam.copy()
+    dye += (tgt-dye)*.10; mud = np.clip(.18+.22*np.sin(XX*1.3+YY*.5+R.v), 0, .45)[..., None]; return (R.b+np.where(R.h > .012, R.h, -.05)+z0).astype(np.float32), (dye*(.70, .66, .80)*(1-mud*.6)+MUD*mud*.6).astype(np.float32), R.foam.copy()
 state = dict(f=-30)
 def tick(f):
     while state['f'] < f: state['f'] += 1; state['q'] = frame(state['f'])

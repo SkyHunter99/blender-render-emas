@@ -59,7 +59,7 @@ F2 = Mesh('dataran'); F2.face([(-9000, 330, 4), (9000, 330, 4), (9000, 9000, 60)
 mm = mat('mount', (.022, .066, .020), .95, var=.45, vscale=.006, color2=(.040, .090, .026), bump=1, bscale=.05)
 def boat(x, c, w, hh): u = abs(x-c)/w; return hh*(1 if u < .52 else max(0, 1-((u-.52)/1.30))**1.45)*(1+.03*math.sin((x-c)/210.0)+.02*math.sin((x-c)/87.0))
 kota.ridge('bukit', mm, 900, -5000, 5000, lambda x: 40+B(x, -900, 500, 70)+B(x, 1100, 700, 95)+B(x, -2600, 900, 160), depth=1500, seed=1.3, sc0=1/900)
-kota.ridge('tangkuban', mm, 4300, -15000, 15000, lambda x: 170+boat(x, 250, 1750, 760)+B(x, -5200, 1500, 720)+B(x, 5600, 2200, 420), seed=6.1, sc0=1/3000, rough=.14, nx=300)
+kota.ridge('tangkuban', mm, 4300, -15000, 15000, lambda x: 170+boat(x, 350, 1850, 1080)+B(x, -5200, 1500, 720)+B(x, 5600, 2200, 420), seed=6.1, sc0=1/3000, rough=.24, nx=800, ny=70)
 # ---- Sundanese stilt houses: river stone feet, plaited bamboo walls, steep dark palm-fibre roof with crossed ridge ends
 ijuk = mat('ijuk', (.022, .019, .016), .95, var=.55, vscale=2.0, color2=(.060, .050, .038), streak=1, bump=1.2, bscale=24); bilik = mat('bilik', (.60, .53, .40), .8, var=.30, vscale=.9, color2=(.46, .37, .24), brick=(.16, .055, .004), bump=.9); kayu = mat('kayu', (.105, .050, .024), .7, var=.45, vscale=4, bump=.5, bscale=20); batu = mat('batu', (.23, .22, .20), .9, var=.4, vscale=3, bump=.6, bscale=10); gelap = mat('gelap', (.010, .009, .008), .9)
 import air
@@ -124,7 +124,7 @@ for i, y in enumerate((17.0, 19.3)):
 # ---- drifting fog banks
 for i, (x, y, w, hh, ds) in enumerate(((-18, 38, 60, 8, .26), (22, 60, 80, 13, .60), (-30, 95, 120, 20, .6), (30, 150, 180, 26, .7), (0, 260, 420, 44, .65))):
     m = air.mist('kabut%d' % i, ds, (.90, .93, .97), .045/(1+i*.5), .10, N, drift=(.9+.4*i, 0), lo=.38, hi=.70, glow=.62); air.card(m, (x, y, h(x, y)-1), w, hh)
-fogkeys([(0, 24), (26, 40), (70, 220), (120, 800), (N, 1700)])
+fogkeys([(0, 24), (26, 40), (70, 220), (120, 1100), (N, 2600)])
 sky(sc, n=N, drift=.05, strength=.12, dust=1.5, cloud=.8, cc=(8.2, 7.7, 7.2), lo=.44, hi=.76)
 Z = lambda x, y, d: (x, y, h(x, y)+d)
 camera(sc, [(0, Z(.6, -4.5, 1.75)), (.35, Z(2.2, 0, 2.3)), (.70, Z(4.0, 5.0, 5.2)), (1, Z(5.0, 9.0, 9.5))], [(0, Z(-1.0, 13, .9)), (.35, Z(-2.6, 24, 1.6)), (.70, Z(-6, 50, 5)), (1, (-4, 90, 14.0))], N, lens=27)

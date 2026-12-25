@@ -205,10 +205,10 @@ for i in range(44):
     walk(F[i % 12], x, y, .15, 0 if up else pi, N, r.uniform(1.0, 1.3), 0, r.uniform(.94, 1.04))
     if r.random() < .4: walk(F[(i+5) % 12], x+.62*(-s), y+r.uniform(-.2, .2), .15, 0 if up else pi, N, 1.15, 0, r.uniform(.94, 1.02))
 for i, (x0, y0, a) in enumerate(((-3.2, 30, -pi/2), (3.4, 52, pi/2), (-3.0, 66, -pi/2), (1.6, 90, .1))): walk(F[(i*5+2) % 12], x0, y0, 0, a, N, 1.1)
-for i, (x, y, h, v, b, q) in enumerate(((1.4, -6, 1, 5.4, 0, 0), (2.4, 34, 1, 5.0, 1, 2), (-1.5, 74, -1, 5.6, 2, 1), (-2.2, 128, -1, 6.0, 3, 3), (.9, 62, 1, 5.2, 3, 1), (-1.2, 100, -1, 5.3, 0, 2))):
+for i, (x, y, h, v, b, q) in enumerate(((1.4, -6, 1, 5.4, 0, 0), (2.4, 34, 1, 5.0, 1, 2), (-1.5, 21, 1, 4.6, 2, 1), (-2.2, 50, 1, 5.6, 3, 3), (.9, 62, 1, 5.2, 3, 1), (-1.2, 92, 1, 5.3, 0, 2))):
     a = 0 if h > 0 else pi
     for o in (put(bikes[b], 'bk', (x, y, 0), a), put(rid[q], 'rd', (x, y-.18*h, 0), a)): move(o, (0, v*h, 0), N)
-o = put(ang[0], 'v', (-1.7, 150, 0), pi); move(o, (0, -5.5, 0), N); o = put(ang[2], 'v', (1.7, 86, 0), 0, 1.05); move(o, (0, 5.0, 0), N)
+o = put(ang[0], 'v', (-1.5, 70, 0), 0); move(o, (0, 5.2, 0), N); o = put(ang[2], 'v', (1.7, 86, 0), 0, 1.05); move(o, (0, 5.0, 0), N)
 for i in range(9): put(bikes[i % 4], 'pk', (-(HW-.75), 40+i*.85, 0), -pi/2+.35)
 for i in range(6): put(bikes[(i+1) % 4], 'pk', (HW-.75, 60+i*.9, 0), pi/2-.35)
 sky(sc, drift=.03, n=N, strength=.13, dust=1.8, cloud=.7, cc=(7.5, 6.9, 6.2))

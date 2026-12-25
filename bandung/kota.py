@@ -10,7 +10,7 @@ def build(sc, night=False):
     zinc = mat('zinc', (.30, .31, .32), .5, .3, var=.5, vscale=.3); rust = mat('rust', (.26, .13, .075), .8, var=.5, vscale=.3); green = mat('zgreen', (.07, .20, .12), .6, var=.3)
     walls = [mat('wl%d' % i, c, .85, var=.3, vscale=.3, rand=.15) for i, c in enumerate(((.62, .58, .50), (.55, .44, .32), (.40, .50, .52), (.64, .62, .58), (.50, .56, .42), (.62, .46, .40)))]
     conc = mat('conc', (.34, .33, .31), .85, var=.35, vscale=.12, streak=1); flat = mat('flatroof', (.24, .235, .225), .9, var=.4, vscale=.2)
-    win = mat('win', (.03, .038, .045), .12, spec=.8); lit = mat('winlit', (1.0, .50, .16), .4, emit=3.2) if night else win; lit2 = mat('winlit2', (1.0, .66, .34), .4, emit=2.2) if night else win
+    win = mat('win', (.03, .038, .045), .12, spec=.8); lit = mat('winlit', (1.0, .44, .12), .4, emit=1.5) if night else win; lit2 = mat('winlit2', (1.0, .62, .30), .4, emit=1.0) if night else win
     soff = mat('soff', (.12, .10, .085), .8); tank = mat('tank', (.55, .16, .03), .4); tankb = mat('tankb', (.03, .10, .30), .4)
     asph = mat('asph', (.075, .073, .072), .75, var=.35, vscale=.06); lane = mat('lane', (.60, .60, .56), .6); yard = mat('yard', (.17, .145, .115), .9, var=.4, vscale=.12, color2=(.12, .13, .07)); grass = mat('lawn', (.10, .19, .04), .8, var=.4, vscale=.05, color2=(.15, .21, .06)); clay = mat('clay', (.33, .17, .09), .9)
     lf = [mat('lfa', (.045, .10, .02), .6, trans=.25, rand=.3), mat('lfb', (.075, .135, .03), .6, trans=.25, rand=.3), mat('lfc', (.035, .080, .025), .6, trans=.2, rand=.3)]; bark = mat('barkc', (.12, .09, .065), .9)

@@ -1,7 +1,7 @@
 # scene 5b: Cikapundung upstream near the forest. clear water over boulders, bamboo, soft light through the canopy
 from kampung import *
 import air, numpy as np
-N = 72; LOOK = dict(ev=.55); sc = reset()
+N = 72; LOOK = dict(ev=.35); sc = reset()
 kit.SUN = Vector((-.42, -.10, .90)).normalized(); FOG.update(dist=170, height=16, warm=(.92, 1.0, .74), cool=(.62, .82, .70), strength=.75)
 r = random.Random(77); cell = .10; nx, ny = 104, 270; X = (np.arange(nx)-nx/2+.5)*cell; Y = -4+np.arange(ny)*cell; XX, YY = np.meshgrid(X, Y, indexing='ij'); rg = np.random.default_rng(9)
 mid = .8*np.sin(YY*.28); bed = .045*np.sin(XX*3.1+YY*1.7)+.04*np.sin(YY*2.9-XX*2.0)+.9*np.clip(np.abs(XX-mid)-3.2, 0, 3)**1.2

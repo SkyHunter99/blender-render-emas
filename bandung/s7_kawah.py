@@ -2,8 +2,8 @@
 from anim import *
 import air, numpy as np
 from mathutils import noise
-pi = math.pi; N = 192; LOOK = dict(ev=.05); sc = reset(); r = random.Random(33)
-kit.SUN = Vector((-.66, .10, .60)).normalized(); FOG.update(dist=60, height=60, cam=10, warm=(.95, .95, .92), cool=(.80, .86, .90), strength=.95)
+pi = math.pi; N = 192; LOOK = dict(ev=-.30); sc = reset(); r = random.Random(33)
+kit.SUN = Vector((-.66, .10, .60)).normalized(); FOG.update(dist=60, height=60, cam=10, warm=(.95, .95, .92), cool=(.80, .86, .90), strength=1.05)
 CX, CY = 0.0, 104.0
 def shore(a): return 84+7*math.sin(2*a+.6)+5*math.sin(3*a-1.1)+3*math.sin(7*a+.4)+1.2*math.sin(17*a)+.6*math.sin(31*a+1)
 def wall(a):   # how high the rim is in this direction; low on the viewer's side
@@ -41,14 +41,14 @@ def qd(x, y): return math.hypot(x-CX, y-CY)-shore(math.atan2(y-CY, x-CX))
 # ---- lake: colour front carried by a swirling 2-D flow
 n = 300; cell = .72; wm = air.water_mat('danau', N, rough=.10, rip=(1.1, .16), flow=(.25, -.2), foamc=(.8, .85, .8), spec=.45); WS, co = air.sheet('danau', n, n, CX-n*cell/2, CY-n*cell/2, cell, wm, 0.0)
 XX, YY = np.meshgrid(np.arange(n), np.arange(n), indexing='ij'); PX, PY = CX-n*cell/2+XX*cell, CY-n*cell/2+YY*cell; ang = np.arctan2(PY-CY, PX-CX); SHO = 84+7*np.sin(2*ang+.6)+5*np.sin(3*ang-1.1)+3*np.sin(7*ang+.4); depth = np.clip((SHO-np.hypot(PX-CX, PY-CY))/70, 0, 1)
-KEYS = [(0, (.62, .70, .66)), (30, (.62, .70, .66)), (62, (.20, .60, .56)), (88, (.17, .58, .55)), (112, (.20, .47, .22)), (134, (.18, .44, .20)), (160, (.055, .30, .50)), (260, (.05, .28, .50))]
+KEYS = [(0, (.62, .70, .66)), (30, (.62, .70, .66)), (62, (.09, .50, .47)), (88, (.075, .47, .45)), (112, (.115, .37, .13)), (134, (.10, .34, .115)), (160, (.022, .20, .42)), (260, (.018, .185, .42))]
 kt = np.array([k for k, _ in KEYS], float); kc = np.array([v for _, v in KEYS], np.float32); step = air.stir(n, N, seed=6)
 g0 = np.random.default_rng(5).normal(size=(n, n)); fr = np.fft.fftfreq(n)*n; K2 = fr[:, None]**2+fr[None, :]**2; src = np.real(np.fft.ifft2(np.fft.fft2(g0)*np.exp(-K2/18.0))); src /= src.std(); q = src.copy(); milk = np.real(np.fft.ifft2(np.fft.fft2(g0[::-1])*np.exp(-K2/160.0))); milk /= milk.std(); state = dict(f=-60)
 def tick(f):
     global q, milk
     while state['f'] < f:
         state['f'] += 1; ad = step(.62); q = ad(q); milk = ad(milk); q += (src-q)*.010; q /= max(1.0, q.std())
-    t = np.clip(f+q*13-(1-depth)*8+4, 0, 259); D = np.stack([np.interp(t, kt, kc[:, k]) for k in range(3)], -1); w = np.clip((1-depth*3.2), 0, 1)[..., None]*.55; D = D*(1-w)+np.array((.60, .66, .46))*w; D = D*(1+.05*milk[..., None]); air.fill(WS, co, None, D.astype(np.float32), np.zeros((n, n)))
+    t = np.clip(f+q*13-(1-depth)*8+4, 0, 259); D = np.stack([np.interp(t, kt, kc[:, k]) for k in range(3)], -1); w = np.clip((1-depth*7), 0, 1)[..., None]*.40; D = D*(1-w)+np.array((.60, .66, .46))*w; D = D*(1+.05*milk[..., None]); air.fill(WS, co, None, D.astype(np.float32), np.zeros((n, n)))
 # ---- vegetation: dead and living cantigi on the shore, forest on the rim
 dead = mat('mati', (.055, .045, .038), .9, var=.4, vscale=4, bump=.7, bscale=18); lv = [mat('ct%d' % i, c_, .5, trans=.3, rand=.25) for i, c_ in enumerate(((.045, .080, .020), (.20, .050, .020), (.070, .105, .030)))]
 DT = [tree('mati%d' % i, dead, dead, 3.4+i*.5, 2.4, 0, .1, seed=300+i) for i in range(4)]; CT = [tree('cantigi%d' % i, dead, lv[(0, 2, 1)[i]], 2.6+i*.3, 3.0, 7000, .075, seed=310+i) for i in range(3)]
@@ -87,7 +87,7 @@ def dens(m, keys):
     for f_, v in keys: s.default_value = v; s.keyframe_insert('default_value', frame=f_)
 for i, (x, y, z, w, hh, k) in enumerate(((0, 22, -4, 70, 22, 1.0), (-14, 44, -5, 110, 30, 1.0), (18, 74, -6, 150, 44, .95))): m = air.mist('putih%d' % i, k, (.95, .97, .97), .05/(1+i*.4), .5, N, drift=(1.6+.5*i, 0), lo=.22, hi=.62, glow=.72); dens(m, [(0, k), (12, k*.92), (44, k*.22), (70, .0+.05*i), (100, .16), (128, .05), (N, .10)]); air.card(m, (x, y, z), w, hh)
 for i, (x, y, w, hh) in enumerate(((-58, 128, 34, 46), (-46, 152, 26, 40), (52, 158, 28, 38), (8, 182, 40, 34))): air.card(air.mist('uap%d' % i, .62, (.96, .97, .96), .085, 2.4, N, drift=(.7, 0), lo=.40, hi=.66, glow=.55), (x, y, -1), w, hh)
-fogkeys([(0, 34), (30, 90), (64, 420), (96, 520), (116, 300), (140, 460), (N, 900)])
+fogkeys([(0, 60), (30, 150), (64, 1100), (96, 1500), (116, 620), (140, 1500), (N, 3200)])
 w = sky(sc, n=N, drift=.42, strength=.13, dust=.9, cloud=.95, cc=(7.8, 7.9, 8.0), lo=.2, hi=.5); mr = [k for k in w.node_tree.nodes if k.type == 'MAP_RANGE'][0]
 for f_, a, b in ((0, .12, .42), (34, .20, .52), (62, .50, .80), (90, .48, .78), (112, .30, .62), (134, .38, .68), (160, .56, .88), (N, .56, .88)): mr.inputs[1].default_value = a; mr.inputs[2].default_value = b; mr.inputs[1].keyframe_insert('default_value', frame=f_); mr.inputs[2].keyframe_insert('default_value', frame=f_)
 g = lambda x, y, d: (x, y, max(gz(x, y), 0)+d)
