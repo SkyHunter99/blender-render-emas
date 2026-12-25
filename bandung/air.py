@@ -10,7 +10,8 @@ class River:
         s.fx = np.zeros((s.nx+1, s.ny), np.float32); s.fy = np.zeros((s.nx, s.ny+1), np.float32); s.dye = None; s.foam = np.zeros_like(s.h); s.t = 0
     def step(s, dt, damp=.9985, src=None):
         g = 9.81; H = s.b+s.h; dx = H[:-1]-H[1:]; dy = H[:, :-1]-H[:, 1:]
-        s.fx[1:-1] = s.fx[1:-1]*damp+dt*g*s.c*dx*1.0; s.fy[:, 1:-1] = s.fy[:, 1:-1]*damp+dt*g*s.c*dy
+        hx = np.maximum(np.minimum(.5*(s.h[:-1]+s.h[1:]), 1.2), .015); hy = np.maximum(np.minimum(.5*(s.h[:, :-1]+s.h[:, 1:]), 1.2), .015)
+        s.fx[1:-1] = s.fx[1:-1]*damp+dt*g*hx*dx; s.fy[:, 1:-1] = s.fy[:, 1:-1]*damp+dt*g*hy*dy
         # flux limited by the water that is really in the cell (h * cell^2 per second)
         up = np.where(s.fx[1:-1] > 0, s.h[:-1], s.h[1:]); lim = up*s.c*2.6; s.fx[1:-1] = np.clip(s.fx[1:-1], -lim, lim)
         up = np.where(s.fy[:, 1:-1] > 0, s.h[:, :-1], s.h[:, 1:]); lim = up*s.c*2.6; s.fy[:, 1:-1] = np.clip(s.fy[:, 1:-1], -lim, lim)

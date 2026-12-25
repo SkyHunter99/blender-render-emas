@@ -1,0 +1,61 @@
+# scene 5b: Cikapundung upstream near the forest. clear water over boulders, bamboo, soft light through the canopy
+from kampung import *
+import air, numpy as np
+N = 72; LOOK = dict(ev=.75); sc = reset()
+kit.SUN = Vector((-.45, .55, .70)).normalized(); FOG.update(dist=85, height=14, warm=(1.0, .92, .72), cool=(.60, .74, .70), strength=.55)
+r = random.Random(77); cell = .10; nx, ny = 104, 270; X = (np.arange(nx)-nx/2+.5)*cell; Y = -4+np.arange(ny)*cell; XX, YY = np.meshgrid(X, Y, indexing='ij'); rg = np.random.default_rng(9)
+mid = .8*np.sin(YY*.28); bed = .045*np.sin(XX*3.1+YY*1.7)+.04*np.sin(YY*2.9-XX*2.0)+.9*np.clip(np.abs(XX-mid)-3.2, 0, 3)**1.2
+for y0, hh in ((5.0, .26), (10.5, .32), (16.5, .38)): bed += hh/(1+np.exp(-(YY-y0-.7*np.sin(XX*1.1+y0))*6))
+RKP = []
+for i in range(85):
+    y = rg.uniform(-3.5, 22); m = .8*math.sin(y*.28); x = m+rg.uniform(-4.6, 4.6); s = rg.uniform(.16, .48)*(1.6 if abs(x-m) > 2.6 else 1.0)
+    if abs(x-m) < 1.1 and y < 2.5: s *= .6
+    RKP.append((x, y, s)); bed += .9*s*np.exp(-(((XX-x)**2+(YY-y)**2)/(.62*s)**2)**1.6)
+R = air.River(bed, cell, .30, .010); lv = sum(hh/(1+np.exp(-(YY-y0)*4)) for y0, hh in ((5.0, .26), (10.5, .32), (16.5, .38))); R.h = np.maximum(0, .30+lv+YY*.010-YY*0-R.b+0).astype(np.float32); R.in_h = R.h[:, -1].copy(); R.out_h = R.h[:, 0].copy(); R.vin = 1.0; dt = 1/FPS/4
+wm = air.water_mat('jernih', N, rough=.02, clear=.93, rip=(3.2, .42), flow=(0, -1.3), foamc=(.86, .90, .90)); WS, co = air.sheet('air', nx, ny, X[0], Y[0], cell, wm); GREEN = np.zeros((nx, ny, 3), np.float32)+np.array((.09, .17, .13), np.float32)
+for _ in range(int(9/dt)): R.step(dt)
+state = dict(f=-24)
+def tick(f):
+    while state['f'] < f:
+        state['f'] += 1
+        for k in range(4): R.step(dt); R.foam = R.carry(R.foam, dt)*.97
+        S = R.b+R.h; sp = np.hypot(R.u, R.v); gz = np.abs(np.gradient(S, cell, axis=1))+np.abs(np.gradient(S, cell, axis=0)); R.foam = np.clip(R.foam+.22*np.clip(gz*sp-.28, 0, 1), 0, 1)
+    air.fill(WS, co, (R.b+np.where(R.h > .010, R.h, -.04)).astype(np.float32), GREEN, R.foam)
+rk = mat('hrock', (.17, .155, .13), .8, var=.45, vscale=2.6, color2=(.075, .085, .05), bump=.8, bscale=8); wetrk = mat('hwet', (.10, .085, .062), .35, var=.5, vscale=3.2, color2=(.17, .14, .09), bump=.7, bscale=9); gravel = mat('gravel', (.21, .165, .105), .6, var=.55, vscale=6, color2=(.09, .075, .05), bump=1, bscale=16)
+BD, bc = air.sheet('dasar', nx, ny, X[0], Y[0], cell, gravel); air.fill(BD, bc, R.b-.03)
+RK = [air.rock_mesh('rk%d' % i, rk if i < 4 else wetrk, i+20, 4) for i in range(8)]; PB = [air.rock_mesh('pb%d' % i, (wetrk, rk)[i % 2], i+50, 2, rough=.18) for i in range(4)]
+at = lambda x, y: float(R.b[int(np.clip((x-X[0])/cell, 0, nx-1)), int(np.clip((y-Y[0])/cell, 0, ny-1))])
+for i, (x, y, s) in enumerate(RKP): put(RK[i % 8], 'rk', (x, y, at(x, y)-.62*s), r.uniform(0, 6), s*r.uniform(1.0, 1.2))
+for i in range(1500): x, y = r.uniform(-4.9, 4.9), r.uniform(-3.5, 21); put(PB[i % 4], 'pb', (x, y, at(x, y)-.01), r.uniform(0, 6), r.uniform(.04, .13))
+# banks climbing into the forest
+gm = mat('floor', (.085, .062, .034), .95, var=.5, vscale=1.1, color2=(.04, .065, .016), bump=1, bscale=14); lf = [mat('hl%d' % i, c, .45, trans=.45, rand=.25) for i, c in enumerate(((.045, .13, .018), (.085, .20, .025), (.13, .24, .035), (.03, .09, .018)))]; bark = mat('hbark', (.12, .10, .075), .95, var=.5, vscale=3, color2=(.06, .08, .03), bump=1, bscale=12); bam = mat('bambu', (.17, .23, .045), .4, var=.4, vscale=2); dry = mat('hdry', (.24, .16, .06), .8, trans=.25)
+G = Mesh('tebing')
+from mathutils import noise
+def gh(x, y): m = .8*math.sin(y*.28); a = max(0, abs(x-m)-3.7); return .25+.85*a**.92+y*.045+.5*noise.noise(Vector((x*.3, y*.3, 0)))*min(1, a)-.35*(a < .01)
+for s in (-1, 1):
+    n = 34; V = [[(s*(3.9+i*1.0+(i*i)*.012), -8+j*1.0, gh(s*(3.9+i*1.0+i*i*.012), -8+j*1.0)) for j in range(70)] for i in range(n)]
+    for i in range(n-1):
+        for j in range(69): G.face([V[i][j], V[i+1][j], V[i+1][j+1], V[i][j+1]][::s], gm, smooth=True)
+G.obj(True)
+FN = [palm('pakis%d' % i, bark, lf[i % 3], dry, .16, 13, L=.95+.2*i, seed=i, trunk=.05) for i in range(3)]; TF = [tuft('tf%d' % i, lf[:3], 110, .55, .55, .016, i, .9) for i in range(3)]; BS = [bush('bs%d' % i, [lf[1], lf[2], lf[0]], 900, 1.1, 1.1, .9, .13, 90+i) for i in range(3)]
+for i in range(520): s = r.choice((-1, 1)); y = r.uniform(-6, 40); x = .8*math.sin(y*.28)+s*(3.5+r.expovariate(.28)); put((FN+TF+TF+BS)[r.randrange(12)], 'ru', (x, y, gh(x, y)-.05), r.uniform(0, 6), r.uniform(.6, 1.5))
+# bamboo clumps leaning over the stream
+def bamboo(name, seed, n=26):
+    q = random.Random(seed); M = Mesh(name)
+    for i in range(n):
+        a, h = q.uniform(0, 6.28), q.uniform(8, 13); b = Vector((math.cos(a), math.sin(a), 0)); p0 = b*q.uniform(.1, .75); ln = q.uniform(.7, 3.2); pt = [p0+b*ln*(t/12)**2.1+Vector((0, 0, h*(t/12)*(1-.09*(t/12)**2))) for t in range(13)]; M.tube(pt, [.05*(1-.07*t)*(1.12 if t % 2 else 1) for t in range(13)], bam if q.random() < .8 else dry, 7, False)
+        for t in range(5, 13):
+            for _ in range(11):
+                d = Vector((q.gauss(0, 1), q.gauss(0, 1), q.gauss(-.35, .4))).normalized(); o = pt[t]+d*q.uniform(.1, .9); w = d.cross(Vector((0, 0, 1))).normalized()*.022; L = q.uniform(.18, .32); M.face([o, o+d*L*.35+w, o+d*L+Vector((0, 0, -.06)), o+d*L*.35-w], q.choice(lf))
+    return M.data()
+BB = [bamboo('bb%d' % i, i) for i in range(3)]
+for i in range(26): s = r.choice((-1, 1)); y = r.uniform(3, 38); x = s*r.uniform(5.3, 13); put(BB[i % 3], 'bb', (x, y, gh(x, y)-.2), r.uniform(0, 6), r.uniform(.8, 1.15))
+TR = [tree('htr%d' % i, bark, lf[(3, 0, 1)[i]], h, seed=130+i, spread=s, lsize=.21, leaves=30000) for i, (h, s) in enumerate(((17, 9), (14, 8), (20, 10)))]
+for i in range(60): s = r.choice((-1, 1)); y = r.uniform(-4, 62); x = s*r.uniform(7.5, 30); put(TR[i % 3], 'ht', (x, y, gh(x, min(y, 60))-.4), r.uniform(0, 6), r.uniform(.8, 1.2))
+for i in range(16): put(TR[i % 3], 'ht', (r.uniform(-14, 14), r.uniform(46, 70), 1.5), r.uniform(0, 6), 1.1)
+for i in range(4): c = air.card(air.mist('sinar%d' % i, .20, (1, .95, .80), .16, .05, N, lo=.40, hi=.8, glow=.6), (r.uniform(-4, 4), 12+i*7, 0), 22, 10)
+# two children wading, a parent on the bank
+M = lib(); F = [person('an%d' % i, M['cloth'][(i*3+2) % 8], M['pants'][i % 3], M['skins'][i % 3], M['hair'], 'stand') for i in range(3)]
+put(F[0], 'an', (-1.0, 12.6, at(-1.0, 12.6)-.05), 2.6, .72); put(F[1], 'an', (.2, 13.2, at(.2, 13.2)-.05), 3.6, .66); put(F[2], 'an', (-3.9, 13.6, gh(-3.9, 13.6)), -1.9, .97)
+sky(sc, n=N, strength=.15, dust=1.2, cloud=.5, cc=(8, 8.2, 8), size=1.2)
+camera(sc, [(0, (.5, -3.4, .95)), (1, (.15, .6, 1.35))], [(0, (.1, 6, .35)), (1, (-.2, 11, .75))], N, lens=25)
