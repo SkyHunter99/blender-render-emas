@@ -86,7 +86,7 @@ def rock_mesh(name, mt, seed, sub=3, sq=(1, .8, .6), rough=.28):
     from mathutils import noise
     bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1)
     for v in bm.verts:
-        p = v.co.normalized(); d = 1+rough*noise.fractal(p*1.1+Vector((seed*3.7, 0, 0)), 1, 2, 4)+.5*rough*(abs(noise.noise(p*2.3+Vector((0, seed, 0))))-.3); v.co = Vector((p.x*sq[0], p.y*sq[1], p.z*sq[2]))*d
+        p = v.co.normalized(); d = 1+rough*noise.fractal(p*1.1+Vector((seed*3.7, 0, 0)), 1, 2, 4)+.5*rough*(abs(noise.noise(p*2.3+Vector((0, seed, 0))))-.3); d = max(.80, d); v.co = Vector((p.x*sq[0], p.y*sq[1], p.z*sq[2]))*d
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.materials.append(mt)
     for p in me.polygons: p.use_smooth = True
     me.uv_layers.new(name='uv'); return me

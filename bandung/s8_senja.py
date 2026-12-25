@@ -40,6 +40,7 @@ for c in bpy.data.materials['batik'].node_tree.animation_data.action.fcurves:
 for f, h in ((69, True), (70, False)): o.hide_render = h; o.keyframe_insert('hide_render', frame=f)
 o.location = (0, 0, 0)
 def tick(f):
+    o.hide_render = f < 100   # the burning sheet is out of view before this; do not let it float past the skyline
     if f >= 70: ctick(f)
 sky(sc, drift=.03, n=N, dust=5.5, cloud=.75, cc=(4.6, 1.45, .62), lo=.42, hi=.74, size=1.6, strength=.24)
 v = view
