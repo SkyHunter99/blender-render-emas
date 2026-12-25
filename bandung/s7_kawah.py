@@ -11,22 +11,35 @@ def wall(a):   # how high the rim is in this direction; low on the viewer's side
 def ground(a, q):   # q = metres outside the shoreline
     w = wall(a); mud = 9+13*(.5-.5*math.sin(a))+4*math.sin(5*a); c = Vector((math.cos(a)*2.2, math.sin(a)*2.2, q*.03))
     lo = .045*q+.10*noise.noise(Vector((math.cos(a)*30, math.sin(a)*30, q*.35))); t = max(0, q-mud)
-    n = noise.fractal(Vector((math.cos(a)*5, math.sin(a)*5, q*.045)), 1, 2.1, 6); gul = abs(noise.noise(Vector((a*13, 0, q*.006))))+.5*abs(noise.noise(Vector((a*31, 3, q*.012))))
+    n = noise.fractal(Vector((math.cos(a)*5, math.sin(a)*5, q*.045)), 1, 2.1, 6); sa_ = lambda v: math.sqrt(v*v+.010)-.05; gul = sa_(noise.noise(Vector((a*13, 0, q*.012))))+.5*sa_(noise.noise(Vector((a*31, 3, q*.03))))
     s = 1-math.exp(-(t/(16+30*(.5-.5*math.sin(a))))**1.35); return lo+w*s*(1+.20*n)-s*(1-s*.75)*w*.42*gul+max(0, t-60)*.10
 # ---- crater mesh with painted zones
-NA, NQ = 1500, 150; qs = [-3+(j/NQ)**2.1*230 for j in range(NQ+1)]
+NA, NQ = 1800, 250; qs = [float(v) for v in np.concatenate([np.linspace(-3, 7, 40, endpoint=False), np.linspace(7, 82, 170, endpoint=False), np.geomspace(82, 227, 41)])]
 A = np.linspace(0, 2*pi, NA, endpoint=False); SH = np.array([shore(a) for a in A]); P = np.zeros((NA, NQ+1, 3), np.float32)
 for i, a in enumerate(A):
     ca, sa = math.cos(a), math.sin(a)
     for j, q in enumerate(qs): R_ = SH[i]+q; P[i, j] = (CX+R_*ca, CY+R_*sa, ground(a, q) if q > 0 else q*.14)
+def norms(P):
+    n_ = np.cross(np.roll(P, -1, 0)-np.roll(P, 1, 0), np.gradient(P, axis=1)); return n_/(np.linalg.norm(n_, axis=2, keepdims=True)+1e-9)
+# broken rock relief on the steep faces: buttresses, ledges and small blocks, pushed out sideways
+st = 1-np.clip((np.abs(norms(P)[..., 2])-.40)/.35, 0, 1); st = st*st*(3-2*st); RL = np.zeros((NA, NQ+1), np.float32); S_ = np.sin(A)
+for i in range(NA):
+    if S_[i] < -.25: continue
+    ca, sa = math.cos(A[i]), math.sin(A[i])
+    for j in range(40, NQ+1):
+        if st[i, j] > .02:
+            v = Vector(P[i, j].tolist()); d1 = noise.ridged_multi_fractal(Vector((v.x*.075, v.y*.075, v.z*.045)), 1.0, 2.1, 5, 1.0, 2.0); d2 = noise.noise(Vector((v.x*.05, v.y*.05, v.z*.42+3*noise.noise(v*.06)))); d3 = noise.fractal(v*.55, .9, 2.0, 3)
+            RL[i, j] = (d1-1.1)*2.6+d2*1.5+d3*.75; k = float(st[i, j])*float(RL[i, j]); P[i, j] += (-ca*k, -sa*k, .15*k)
+print('STAT relief', float(RL.min()), float(RL.max()), float(RL.std()))
 dx = np.roll(P, -1, 0)-np.roll(P, 1, 0); dy = np.gradient(P, axis=1); nr = np.cross(dx, dy); nr /= np.linalg.norm(nr, axis=2, keepdims=True)+1e-9; up = np.abs(nr[..., 2]); Z = P[..., 2]; Q = np.array(qs)[None, :]
 rg = np.random.default_rng(2)
 def nz(sx, seed):
-    g = rg.normal(size=(NA, NQ+1)); f = np.fft.fft2(g); ka, kq = np.fft.fftfreq(NA)*NA, np.fft.fftfreq(NQ+1)*(NQ+1); f *= np.exp(-((ka[:, None]/(sx*4))**2+(kq[None, :]/sx)**2)); v = np.real(np.fft.ifft2(f)); return v/v.std()
+    g = rg.normal(size=(NA, NQ+1)); f = np.fft.fft2(g); ka, kq = np.fft.fftfreq(NA)*NA, np.fft.fftfreq(NQ+1)*(NQ+1); f *= np.exp(-((ka[:, None]/(sx*4))**2+(kq[None, :]/(sx*2.2))**2)); v = np.real(np.fft.ifft2(f)); return v/v.std()
 c = lambda *v: np.array(v, np.float32); ss = lambda x, a, b: np.clip((x-a)/(b-a), 0, 1)**2*(3-2*np.clip((x-a)/(b-a), 0, 1))
 sulf, pale, ash, brown, moss = c(.42, .40, .13), c(.50, .49, .40), c(.27, .25, .215), c(.115, .092, .068), c(.040, .070, .020)
 n1, n2 = nz(9, 1), nz(22, 2); C = np.zeros((NA, NQ+1, 3), np.float32)+pale; mix = lambda C, k, t: C*(1-t[..., None])+k*t[..., None]
 C = mix(C, sulf, ss(n1, -.4, 1.1)*(1-ss(Q, 5, 26))*np.ones_like(n1)); C = mix(C, c(.24, .235, .10), (1-ss(Q, 0, 2.2))*np.ones_like(n1)*.85); C = mix(C, ash, ss(Z+n1*3, 6, 20)); C = mix(C, brown, ss(n2+(1-up)*1.4+n1*.5, .3, 1.6)*ss(Z, 5, 14)*.9); C = mix(C, c(.40, .385, .33), ss(n1-n2*.3, 1.0, 1.9)*ss(Z, 4, 12)*(1-ss(Z, 45, 62))*.7); C = mix(C, moss, ss(Z+n1*7+up*26-13, 42, 62)); C = mix(C, moss, ss(n2, .5, 1.3)*ss(Z, 14, 30)*ss(up, .45, .75)*.9)
+crv = st*np.clip(RL/3.2, -1, 1); C = C*(1+.42*crv)[..., None]
 me = bpy.data.meshes.new('kawah'); ix = lambda i, j: (i % NA)*(NQ+1)+j; f = [(ix(i, j), ix(i, j+1), ix(i+1, j+1), ix(i+1, j)) for i in range(NA) for j in range(NQ)]; me.from_pydata(P.reshape(-1, 3).tolist(), [], f)
 at = me.attributes.new('tint', 'FLOAT_COLOR', 'POINT'); cc = np.ones((NA*(NQ+1), 4), np.float32); cc[:, :3] = C.reshape(-1, 3); at.data.foreach_set('color', cc.ravel()); me.polygons.foreach_set('use_smooth', [True]*len(f)); me.uv_layers.new(name='uv')
 cm = mat('crater', (.3, .3, .3), .88, bump=.9, bscale=1.6); X, L = cm.node_tree.nodes, cm.node_tree.links; bs = X['Principled BSDF']; ga = X.new('ShaderNodeAttribute'); ga.attribute_name = 'tint'; geo = X.new('ShaderNodeNewGeometry')
