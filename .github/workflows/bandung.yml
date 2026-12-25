@@ -1,0 +1,40 @@
+name: bandung-still
+on:
+  push:
+    branches: [bandung-3d]
+    paths: ['bandung/**', '.github/workflows/bandung.yml']
+permissions:
+  contents: read
+concurrency:
+  group: bandung-still
+  cancel-in-progress: true
+jobs:
+  still:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: /tmp/blender
+          key: blender-4.2.3-linux-x64-tmp
+      - if: steps.cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p /tmp/blender
+          curl -fsSL --retry 3 https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz | tar -xJ --strip-components=1 -C /tmp/blender
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libice6 libegl1
+      - name: Render
+        shell: bash
+        run: |
+          set -o pipefail
+          /tmp/blender/blender -b -noaudio --python-exit-code 1 -P bandung/sate.py 2>&1 | grep -v "^Fra:"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bandung-still
+          path: bandung/out/*.png
+          retention-days: 7
