@@ -23,9 +23,9 @@ def tick(f):
         for k in range(4): R.step(dt); R.foam = R.carry(R.foam, dt)*.97
         S = R.b+R.h; sp = np.hypot(R.u, R.v); gz = np.abs(np.gradient(S, cell, axis=1))+np.abs(np.gradient(S, cell, axis=0)); R.foam = np.clip(R.foam+.22*np.clip(gz*sp-.28, 0, 1), 0, 1)
     air.fill(WS, co, (R.b+np.where(R.h > .010, R.h, -.04)).astype(np.float32), GREEN, R.foam)
-rk = mat('hrock', (.135, .142, .125), .9, var=.6, vscale=3.4, color2=(.045, .070, .018), bump=1, bscale=11); wetrk = mat('hwet', (.10, .085, .062), .35, var=.5, vscale=3.2, color2=(.17, .14, .09), bump=.7, bscale=9); gravel = mat('gravel', (.105, .082, .050), .75, var=.7, vscale=14, color2=(.034, .032, .020), bump=1, bscale=30)
+rk = mat('hrock', (.135, .142, .125), .9, var=.6, vscale=3.4, color2=(.045, .070, .018), bump=1, bscale=11); wetrk = mat('hwet', (.052, .056, .050), .5, var=.6, vscale=3.6, color2=(.105, .108, .092), bump=.7, bscale=9); gravel = mat('gravel', (.105, .082, .050), .75, var=.7, vscale=14, color2=(.034, .032, .020), bump=1, bscale=30)
 BD, bc = air.sheet('dasar', nx, ny, X[0], Y[0], cell, gravel); air.fill(BD, bc, R.b-.03)
-RK = [air.rock_mesh('rk%d' % i, rk if i < 4 else wetrk, i+20, 5, rough=.42) for i in range(8)]; PB = [air.rock_mesh('pb%d' % i, (wetrk, rk)[i % 2], i+50, 2, rough=.18) for i in range(4)]
+RK = [air.rock_mesh('rk%d' % i, rk if i < 4 else wetrk, i+20, 5, rough=.33) for i in range(8)]; PB = [air.rock_mesh('pb%d' % i, (wetrk, rk)[i % 2], i+50, 2, rough=.18) for i in range(4)]
 at = lambda x, y: float(R.b[int(np.clip((x-X[0])/cell, 0, nx-1)), int(np.clip((y-Y[0])/cell, 0, ny-1))])
 for i, (x, y, s) in enumerate(RKP): put(RK[i % 8], 'rk', (x, y, at(x, y)-.62*s), r.uniform(0, 6), s*r.uniform(1.0, 1.2))
 for i in range(15000): x, y = r.uniform(-4.9, 4.9), -3.5+24.5*r.random()**1.5; put(PB[i % 4], 'pb', (x, y, at(x, y)-.01), r.uniform(0, 6), min(.16, .018+r.expovariate(30)))
