@@ -4,7 +4,7 @@ import kota
 from kota import bump as B
 from mathutils import noise
 pi = math.pi; N = 168; LOOK = dict(ev=.15); sc = reset(); r = random.Random(21)
-kit.SUN = Vector((-.74, .34, .40)).normalized(); FOG.update(dist=30, height=26, cam=8, warm=(1.0, .86, .66), cool=(.66, .75, .84), strength=.9)
+kit.SUN = Vector((-.74, .34, .40)).normalized(); FOG.update(dist=30, height=26, cam=8, warm=(.90, .84, .74), cool=(.60, .71, .84), strength=.74)
 def h(x, y): return .050*y+3.6*math.sin(x*.026+y*.012+.4)+2.4*math.sin(y*.034-x*.019)+7*B(x, 62, 30, 1)*B(y, 95, 60, 1)+5*B(x, -70, 34, 1)*B(y, 120, 60, 1)+.25*math.sin(x*.21+y*.13)
 # ---- ground
 soil = mat('soil', (.115, .062, .034), .95, var=.45, vscale=1.3, color2=(.065, .070, .022), bump=1, bscale=9); far = mat('fargreen', (.050, .105, .020), .9, var=.5, vscale=.03, color2=(.085, .13, .030), bump=1, bscale=.5)
@@ -56,7 +56,7 @@ for _ in range(64):
     put(ST[r.randrange(3)], 'silver', (x, y, h(x, y)-.1), r.uniform(0, 6), r.uniform(.8, 1.2))
 for _ in range(900): x = r.uniform(-215, 215); y = 226+130*r.random()**1.4; put(FT[r.randrange(4)], 'hutan', (x, y, h(x, min(y, 360))-1), r.uniform(0, 6), r.uniform(.75, 1.25))
 F2 = Mesh('dataran'); F2.face([(-9000, 330, 4), (9000, 330, 4), (9000, 9000, 60), (-9000, 9000, 60)], far); F2.obj()
-mm = mat('mount', (.030, .062, .024), .95, var=.45, vscale=.006, color2=(.055, .085, .035), bump=1, bscale=.05)
+mm = mat('mount', (.022, .066, .020), .95, var=.45, vscale=.006, color2=(.040, .090, .026), bump=1, bscale=.05)
 def boat(x, c, w, hh): u = abs(x-c)/w; return hh*(1 if u < .52 else max(0, 1-((u-.52)/1.30))**1.45)*(1+.03*math.sin((x-c)/210.0)+.02*math.sin((x-c)/87.0))
 kota.ridge('bukit', mm, 900, -5000, 5000, lambda x: 40+B(x, -900, 500, 70)+B(x, 1100, 700, 95)+B(x, -2600, 900, 160), depth=1500, seed=1.3, sc0=1/900)
 kota.ridge('tangkuban', mm, 4300, -15000, 15000, lambda x: 170+boat(x, 250, 1750, 760)+B(x, -5200, 1500, 720)+B(x, 5600, 2200, 420), seed=6.1, sc0=1/3000, rough=.14, nx=300)
@@ -122,9 +122,9 @@ for i, y in enumerate((17.0, 19.3)):
         yy = y+1.0*f/FPS; xx = path(yy)+.2*(-1)**i
         for q in (o, c, k): q.location = (xx, yy, h(xx, yy)+.02); q.rotation_euler[2] = -(path(yy+.5)-path(yy-.5)); q.keyframe_insert('location', frame=f); q.keyframe_insert('rotation_euler', frame=f)
 # ---- drifting fog banks
-for i, (x, y, w, hh, ds) in enumerate(((-18, 38, 60, 11, .55), (22, 60, 80, 13, .60), (-30, 95, 120, 20, .6), (30, 150, 180, 26, .7), (0, 260, 420, 44, .65))):
+for i, (x, y, w, hh, ds) in enumerate(((-18, 38, 60, 8, .26), (22, 60, 80, 13, .60), (-30, 95, 120, 20, .6), (30, 150, 180, 26, .7), (0, 260, 420, 44, .65))):
     m = air.mist('kabut%d' % i, ds, (.90, .93, .97), .045/(1+i*.5), .10, N, drift=(.9+.4*i, 0), lo=.38, hi=.70, glow=.62); air.card(m, (x, y, h(x, y)-1), w, hh)
-fogkeys([(0, 15), (26, 24), (70, 150), (120, 420), (N, 620)])
+fogkeys([(0, 24), (26, 40), (70, 220), (120, 800), (N, 1700)])
 sky(sc, n=N, drift=.05, strength=.12, dust=1.5, cloud=.8, cc=(8.2, 7.7, 7.2), lo=.44, hi=.76)
 Z = lambda x, y, d: (x, y, h(x, y)+d)
 camera(sc, [(0, Z(.6, -4.5, 1.75)), (.35, Z(2.2, 0, 2.3)), (.70, Z(4.0, 5.0, 5.2)), (1, Z(5.0, 9.0, 9.5))], [(0, Z(-1.0, 13, .9)), (.35, Z(-2.6, 24, 1.6)), (.70, Z(-6, 50, 5)), (1, (-4, 90, 14.0))], N, lens=27)

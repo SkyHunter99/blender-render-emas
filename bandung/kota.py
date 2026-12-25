@@ -153,6 +153,7 @@ def build(sc, night=False):
                 me = PK[1]; 
                 put(me, 'b', c+Vector((math.copysign(62, c.x-330-55*math.sin(c.y/170.0)), 0, 0)), pi/4+pi/2*r.randrange(4), (.55, .55, .9)); continue
             if abs(c.x) < 90 and -260 < c.y < -100: me = PK[0]           # Gasibu
+            elif abs(c.x)+abs(c.y) < 200: me = PK[1] if u < .55 else r.choice(VL)
             elif u < .60: me = r.choice(KP)
             elif u < .74: me = r.choice(VL)
             elif u < .86: me = r.choice(OF)

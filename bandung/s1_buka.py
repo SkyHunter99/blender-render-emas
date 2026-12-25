@@ -2,7 +2,7 @@
 from anim import *
 import kota
 N = 144; LOOK = dict(ev=.2); sc = reset()
-kit.SUN = Vector((-.86, -.34, .30)).normalized(); FOG.update(dist=520, height=55, cam=200, base=0, warm=(1.0, .76, .52), cool=(.56, .68, .84), strength=.95)
+kit.SUN = Vector((-.86, -.34, .30)).normalized(); FOG.update(dist=760, height=55, cam=200, base=0, warm=(1.0, .76, .52), cool=(.56, .68, .84), strength=.95)
 C = kota.build(sc); C['drive'](N)
 mm = mat('mount', (.050, .080, .035), .95, var=.4, vscale=.004); B = kota.bump
 kota.ridge('m1', mm, 7600, -17000, 17000, lambda x: 180+B(x, -7000, 2600, 760)+B(x, -1500, 2300, 560)+B(x, 4200, 2600, 820)+B(x, 9800, 2800, 640), seed=3.1)

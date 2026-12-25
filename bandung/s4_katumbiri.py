@@ -48,7 +48,10 @@ for s in (-1, 1):
     for _ in range(60): x, y = s*r.uniform(122, 200), r.uniform(8, 120); put(r.choice(TR), 'kt', (x, y, gz(x, y)-1), r.uniform(0, 6), r.uniform(.7, 1.2))
 B2 = Mesh('back'); B2.face([(-500, 170, gz(0, 175)-3), (500, 170, gz(0, 175)-3), (500, 900, 95), (-500, 900, 95)], grass); B2.face([(-200, -60, 1), (200, -60, 1), (200, -8.2, .2), (-200, -8.2, .2)], grass); B2.obj()
 BN = [banana('ban%d' % i, K, h, i) for i, h in enumerate((2.4, 3.1))]
-for _ in range(20): x = r.uniform(-90, 90); put(r.choice(BN), 'bn', (x, r.uniform(-14, -8.6), .2), r.uniform(0, 6))
+for _ in range(34):
+    x = r.uniform(-90, 90)
+    if -47 < x < 14: continue
+    put(r.choice(BN), 'bn', (x, r.uniform(-14, -8.6), .2), r.uniform(0, 6))
 # river below
 water = mat('kwater', (.17, .125, .070), .10, var=.25, vscale=.35, bump=.5, bscale=2.2); rk = mat('krock', (.17, .16, .145), .9, var=.4, vscale=2, bump=.6, bscale=6)
 Rv = Mesh('kriver'); Rv.face([(-300, -9, -1.55), (300, -9, -1.55), (300, 7.2, -1.55), (-300, 7.2, -1.55)], water); Rv.obj()
