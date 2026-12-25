@@ -125,7 +125,7 @@ for _ in range(8):
         off=(lo+hi)/2; place(dist,off)
         y_=px(hinge+up*LH)[1]
         # camera up => picture moves down
-        lo,hi = (off,hi) if y_<582 else (lo,off)
+        lo,hi = (off,hi) if y_<700 else (lo,off)
 place(dist,off)
 cam.dof.use_dof=True; 
 cam.dof.focus_distance = (Vector((0,0.2,0.3))-co.location).dot(fwd)
