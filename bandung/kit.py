@@ -4,7 +4,7 @@ from mathutils import Vector, Matrix
 R = random.Random(11)
 col = None
 SUN = Vector((-0.88, -0.42, 0.235)).normalized()
-FOG = dict(dist=850.0, height=45.0, warm=(1.0, 0.72, 0.46), cool=(0.60, 0.70, 0.82), strength=0.9)
+FOG = dict(dist=430.0, height=17.0, warm=(1.0, 0.72, 0.46), cool=(0.60, 0.70, 0.82), strength=0.9)
 
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -44,7 +44,7 @@ def _fog_group():
     return g
 
 def mat(name, color, rough=0.7, metal=0.0, var=0.0, vscale=0.6, bump=0.0, bscale=30.0, color2=None, trans=0.0,
-        brick=None, spec=0.4, emit=0.0, rand=0.0, streak=0.0, coat=0.0):
+        brick=None, spec=0.4, emit=0.0, rand=0.0, streak=0.0, coat=0.0, wet=None):
     """principled + noise variation + optional brick/shingle pattern + haze"""
     m = bpy.data.materials.new(name); m.use_nodes = True
     N, L = m.node_tree.nodes, m.node_tree.links
@@ -96,6 +96,11 @@ def mat(name, color, rough=0.7, metal=0.0, var=0.0, vscale=0.6, bump=0.0, bscale
             n2 = N.new('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value = bscale; n2.inputs['Detail'].default_value = 8
             L.new(geo.outputs['Position'], n2.inputs['Vector']); L.new(n2.outputs[0], bp.inputs['Height'])
         L.new(bp.outputs[0], b.inputs['Normal'])
+    if wet:   # patches still damp from the night
+        nw = N.new('ShaderNodeTexNoise'); nw.inputs['Scale'].default_value = wet[0]; nw.inputs['Detail'].default_value = 5
+        L.new(geo.outputs['Position'], nw.inputs['Vector']); wr = N.new('ShaderNodeMapRange'); L.new(nw.outputs[0], wr.inputs[0])
+        wr.inputs[1].default_value = .46; wr.inputs[2].default_value = .60; wr.inputs[3].default_value = rough; wr.inputs[4].default_value = wet[1]
+        L.new(wr.outputs[0], b.inputs['Roughness'])
     sh = b.outputs[0]
     if trans:
         tr = N.new('ShaderNodeBsdfTranslucent')

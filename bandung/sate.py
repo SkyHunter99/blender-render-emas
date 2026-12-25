@@ -16,9 +16,9 @@ dark = mat('dark', (.012,.011,.010), .9)
 iron = mat('iron', (.012,.012,.013), .4, .6)
 bronze = mat('bronze', (.36,.46,.42), .45, .5, var=.3)
 gold = mat('gold', (.62,.36,.08), .35, .8)
-asph = mat('asphalt', (.060,.058,.056), .72, color2=(.034,.033,.034), vscale=.22, bump=.55, bscale=60)
+asph = mat('asphalt', (.060,.058,.056), .72, color2=(.034,.033,.034), vscale=.22, bump=.35, bscale=60, wet=(.16, .22))
 paint = mat('roadpaint', (.62,.61,.57), .6, var=.45, vscale=3.5)
-pave = mat('paving', (.24,.225,.20), .72, var=.3, vscale=.5, color2=(.30,.28,.25), brick=(.6,.6,.012), bump=.6)
+pave = mat('paving', (.24,.225,.20), .72, var=.3, vscale=.5, color2=(.30,.28,.25), brick=(.6,.6,.012), bump=.5, wet=(.3, .30))
 pavd = mat('drive', (.20,.19,.175), .7, var=.3, vscale=.4, color2=(.24,.225,.205), brick=(.4,.2,.01), bump=.6)
 black = mat('black', (.012,.012,.013), .5); kerbw = mat('kerbw', (.62,.61,.58), .7, var=.3, vscale=4)
 soil = mat('soil', (.05,.085,.02), .95, var=.5, vscale=.6)
@@ -183,14 +183,14 @@ for s in (-1, 1):
     for i in range(15): put(R.choice(beds['red']), 'b', (s*7.4, -46+i*2.05, 0), pi/2, (1, .9, .8))
 palms = [palm('palm%d' % i, bark, pl, pdry, h, seed=i, L=l, trunk=t) for i, (h, l, t) in enumerate(((6.0, 5.0, .42), (7.0, 4.8, .40), (13.5, 3.6, .24), (4.2, 3.6, .22)))]
 for m, x, y in ((0, -21, -28), (1, 22, -28), (2, -34, -38), (2, 37, -36), (3, -13, -20), (3, 13.5, -20), (3, -30, -19), (3, 31, -19), (3, -40, -24), (3, 43, -26)): put(palms[m], 'palm', (x, y, 0), R.uniform(0, 6))
-trees = [tree('tree%d' % i, bark, (lf1, lf2, lf1)[i], h, seed=i+4, spread=s, lsize=.24) for i, (h, s) in enumerate(((17, 9), (15, 8), (20, 10)))]
+trees = [tree('tree%d' % i, bark, (lf1, lf2, lf1)[i], h, seed=i+4, spread=s, lsize=.19, leaves=52000) for i, (h, s) in enumerate(((17, 9), (15, 8), (20, 10)))]
 for x, y, k in ((-54, -30, 0), (-60, -12, 2), (-57, 6, 1), (56, -31, 1), (61, -12, 0), (58, 8, 2), (-47, -57.5+4.5, 1), (52, -53, 0), (-68, -40, 2), (70, -40, 2)): put(trees[k], 't', (x, y, 0), R.uniform(0, 6), R.uniform(.85, 1.1))
 for i in range(90): put(R.choice(trees), 't', (R.uniform(-240, 240), R.uniform(42, 260), 0), R.uniform(0, 6), R.uniform(.7, 1.15))
 for s in (-1, 1):
     for i in range(22): put(R.choice(trees), 't', (s*R.uniform(72, 190), R.uniform(-50, 40), 0), R.uniform(0, 6), R.uniform(.7, 1.1))
     for i in range(5): put(trees[i % 3], 't', (s*(78+13*i), -53, 0), i, .8)
-# foreground frame: one street tree at each edge
-put(trees[1], 't', (-20.5, -73.6, 0), 1.1, .95); put(trees[0], 't', (15.5, -72.8, 0), 2.6, .9); put(trees[2], 't', (-31, -80, 0), 4, .8); put(trees[1], 't', (28, -78, 0), 5, .9)
+near = [tree('near%d' % i, bark, lf1, h, seed=20+i, spread=s, lsize=.12, leaves=110000) for i, (h, s) in enumerate(((16, 8), (18, 9)))]
+put(near[0], 't', (-18.6, -74.5, 0), 1.1, 1); put(near[1], 't', (15.2, -74, 0), 2.6, 1); put(near[1], 't', (-33, -78, 0), 4, 1); put(near[0], 't', (29, -76, 0), 5, 1)
 lfm = Mesh('fallen'); 
 for i in range(1500):
     x, y = R.uniform(-40, 40), R.uniform(-80, -52); a = R.uniform(0, 6.28); s = R.uniform(.04, .09); z = .015 if -70 < y < -55 else .155
@@ -203,7 +203,7 @@ hairm = mat('hair', (.012, .010, .009), .45); cloth = [mat('cl%d' % i, c, .85, v
 den = mat('denim', (.045, .065, .11), .85); khk = mat('khaki', (.20, .15, .09), .85); blk = mat('trous', (.018, .018, .021), .8)
 ppl = []
 for i in range(12): ppl.append(person('p%d' % i, cloth[i % 8], (den, khk, blk)[i % 3], skins[i % 3], hairm, 'walk', cloth[(i*3+1) % 8] if i % 3 == 1 else None, cloth[(i+5) % 8] if i % 4 == 0 else None, i*.9))
-for i, (x, y, a) in enumerate(((-9.5, -72.3, -1.5), (-8.7, -72.9, -1.5), (4.5, -72.6, 1.6), (11, -66, 0), (11.8, -64.5, .1), (10.4, -59.5, 3.1), (-19, -53, 1.5), (-17.8, -53.4, 1.5), (18.5, -52.6, -1.5), (31, -53, 1.6), (-31, -52.8, -1.6), (2, -40, 0), (-2.4, -30, 3.1), (3, -12, .4), (-12, -11, 1.4), (21, -10.5, -1.5), (22, -10.9, -1.5), (-26, -11, 1.5))):
+for i, (x, y, a) in enumerate(((-3.5, -53.2, -1.5), (-2.7, -52.7, -1.5), (4.5, -53.4, 1.6), (11, -66, 0), (11.8, -64.5, .1), (10.4, -59.5, 3.1), (-19, -53, 1.5), (-17.8, -53.4, 1.5), (18.5, -52.6, -1.5), (31, -53, 1.6), (-31, -52.8, -1.6), (2, -40, 0), (-2.4, -30, 3.1), (3, -12, .4), (-12, -11, 1.4), (21, -10.5, -1.5), (22, -10.9, -1.5), (-26, -11, 1.5))):
     put(ppl[i % 12], 'p', (x, y, .14 if y < -70 or -55 < y < -50 else .02), a, R.uniform(.94, 1.03))
 chrome = mat('chrome', (.55, .55, .56), .2, 1); seat = mat('seat', (.015, .015, .016), .6); hl = mat('headl', (.9, .88, .8), .1, spec=.8, emit=1.2); tl = mat('taill', (.5, .01, .01), .2)
 helm = [mat('helm%d' % i, c, .15, coat=.6) for i, c in enumerate(((.02, .02, .02), (.55, .02, .02), (.6, .6, .6), (.02, .28, .08)))]
@@ -265,9 +265,9 @@ w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; N, L = w.node_tr
 sk = N.new('ShaderNodeTexSky'); sk.sky_type = 'NISHITA'; sk.sun_elevation = math.asin(SUN.z); sk.sun_rotation = (pi/2-math.atan2(SUN.y, SUN.x)) % (2*pi)
 sk.altitude = 770; sk.dust_density = 2.2; sk.air_density = 1.1; sk.sun_disc = True; sk.sun_size = math.radians(.9)
 # soft high cloud streaks
-tc = N.new('ShaderNodeTexCoord'); mp = N.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1.2, 1.2, 5.5); nz = N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 1.7; nz.inputs['Detail'].default_value = 9; nz.inputs['Distortion'].default_value = .5
+tc = N.new('ShaderNodeTexCoord'); mp = N.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1.2, 1.2, 5.5); nz = N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 1.7; nz.inputs['Detail'].default_value = 9; nz.inputs['Distortion'].default_value = .1
 L.new(tc.outputs['Generated'], mp.inputs[0]); L.new(mp.outputs[0], nz.inputs['Vector'])
-rg = N.new('ShaderNodeMapRange'); L.new(nz.outputs[0], rg.inputs[0]); rg.inputs[1].default_value = .50; rg.inputs[2].default_value = .82; rg.inputs[4].default_value = .55
+rg = N.new('ShaderNodeMapRange'); L.new(nz.outputs[0], rg.inputs[0]); rg.inputs[1].default_value = .50; rg.inputs[2].default_value = .95; rg.inputs[4].default_value = .6
 mx = N.new('ShaderNodeMix'); mx.data_type = 'RGBA'; L.new(rg.outputs[0], mx.inputs['Factor']); L.new(sk.outputs[0], mx.inputs[6]); mx.inputs[7].default_value = (7.5, 6.2, 5.0, 1)
 L.new(mx.outputs[2], N['Background'].inputs[0]); N['Background'].inputs[1].default_value = J.get('sky', .12)
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
@@ -282,7 +282,7 @@ r.image_settings.file_format = 'PNG'
 os.makedirs('bandung/out', exist_ok=True)
 import time; t = time.time()
 r.image_settings.file_format = 'OPEN_EXR'; r.filepath = os.path.abspath('bandung/out/raw.exr'); bpy.ops.render.render(write_still=True); print('RENDER SECONDS', time.time()-t)
-im = bpy.data.images['Render Result']; r.image_settings.file_format = 'PNG'
+im = bpy.data.images['Render Result']; r.image_settings.file_format = 'PNG'; r.image_settings.color_mode = 'RGB'; r.image_settings.color_depth = '8'
 for ev in J.get('ev', [0]):
     sc.view_settings.exposure = ev; im.save_render(os.path.abspath('bandung/out/sate_ev%+.1f.png' % ev), scene=sc)
 print('POLYS', sum(len(m.polygons) for m in bpy.data.meshes), 'OBJ', len(bpy.data.objects))
