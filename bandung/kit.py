@@ -292,7 +292,7 @@ def bush(name, mats, n, sx, sy, sz, ls=.09, seed=1):
     return M.data()
 
 # ---------- people and vehicles ----------
-def person(name, shirt, pants, skin, hair, pose='walk', hijab=None, bag=None, phase=0.0):
+def person(name, shirt, pants, skin, hair, pose='walk', hijab=None, bag=None, phase=0.0, shoe=None):
     M = Mesh(name); s = .32*math.cos(phase) if pose == 'walk' else .05
     V = Vector; hip = V((0, 0, .92)); ch = V((0, .03, 1.38))
     if pose == 'ride': hip = V((0, 0, .78)); ch = V((0, .10, 1.26))
@@ -303,7 +303,7 @@ def person(name, shirt, pants, skin, hair, pose='walk', hijab=None, bag=None, ph
         else:
             k = sg*s; kn = V((sg*.09, k*.55+.05, .50)); an = V((sg*.09, k-(.10 if k < 0 else 0), .10+(.09 if k < -.1 else 0))); toe = an+V((0, .19, -.05))
         M.tube([h+V((0, 0, .06)), h, h.lerp(kn, .5), kn, kn.lerp(an, .4), an], [.09, .098, .084, .066, .062, .046], pants, 9)
-        M.tube([an+V((0, -.05, -.04)), an+V((0, .02, -.03)), toe], [.045, .055, .035], hair, 8)
+        M.tube([an+V((0, -.05, -.04)), an+V((0, .02, -.03)), toe], [.045, .055, .035], shoe or hair, 8)
         sh = ch+V((sg*.2, 0, 0))
         if pose == 'ride': el, ha = V((sg*.30, .30, 1.05)), V((sg*.31, .56, 1.04))
         elif pose == 'serve': el, ha = V((sg*.27, .10, 1.10)), V((sg*.17, .36, 1.08))

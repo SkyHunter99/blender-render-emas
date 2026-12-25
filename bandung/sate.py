@@ -208,7 +208,7 @@ for i, (x, y, a) in enumerate(((-3.5, -53.2, -1.5), (-2.7, -52.7, -1.5), (4.5, -
 chrome = mat('chrome', (.55, .55, .56), .2, 1); seat = mat('seat', (.015, .015, .016), .6); hl = mat('headl', (.9, .88, .8), .1, spec=.8, emit=1.2); tl = mat('taill', (.5, .01, .01), .2)
 helm = [mat('helm%d' % i, c, .15, coat=.6) for i, c in enumerate(((.02, .02, .02), (.55, .02, .02), (.6, .6, .6), (.02, .28, .08)))]
 bikes = [motorbike('bike%d' % i, mat('bp%d' % i, c, .25, coat=.8), black, chrome, seat, hl, tl) for i, c in enumerate(((.02, .02, .022), (.45, .015, .015), (.55, .55, .55), (.02, .06, .28)))]
-rid = [person('r%d' % i, (cloth[5], cloth[1], mat('jkt', (.02, .30, .09), .8), cloth[2])[i], den if i % 2 else blk, skins[i % 3], helm[(3, 0, 3, 2)[i]] if i != 2 else helm[3], 'ride') for i in range(4)]
+rid = [person('r%d' % i, (cloth[5], cloth[1], mat('jkt', (.02, .30, .09), .8), cloth[2])[i], den if i % 2 else blk, skins[i % 3], helm[(3, 0, 3, 2)[i]] if i != 2 else helm[3], 'ride', shoe=blk) for i in range(4)]
 def bike(k, r, x, y, h):  # h=1 heads +x
     a = -pi/2*h; put(bikes[k], 'bk', (x, y, 0), a); put(rid[r], 'rd', (x-.18*h, y, 0), a)
 bike(0, 0, -8.5, -66.4, -1); bike(1, 2, 3.2, -64.6, -1); bike(2, 1, -14, -59.5, 1); bike(3, 3, 24, -58.3, 1); bike(0, 2, -30, -60.4, 1); bike(1, 1, 33, -66, -1)
@@ -277,7 +277,7 @@ cam.data.dof.use_dof = True; cam.data.dof.focus_distance = 70; cam.data.dof.aper
 r = sc.render; r.engine = 'CYCLES'; r.resolution_x, r.resolution_y = 1920, 1080; r.resolution_percentage = J.get('scale', 50)
 c = sc.cycles; c.device = 'CPU'; c.samples = J.get('samples', 48); c.use_adaptive_sampling = True; c.adaptive_threshold = .02; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'
 c.max_bounces = 6; c.diffuse_bounces = 3; c.glossy_bounces = 3; c.transmission_bounces = 4; c.sample_clamp_indirect = 6; c.caustics_reflective = c.caustics_refractive = False
-sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
+sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - High Contrast'
 r.image_settings.file_format = 'PNG'
 os.makedirs('bandung/out', exist_ok=True)
 import time; t = time.time()
