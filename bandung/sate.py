@@ -5,9 +5,9 @@ import kit
 J = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'job.json')))
 sc = reset(); pi = math.pi
 
-white = mat('stucco', (.80,.775,.72), .82, var=.16, vscale=.9, bump=.18, bscale=14, streak=1)
+white = mat('stucco', (.80,.775,.72), .82, var=.24, vscale=.9, bump=.18, bscale=14, streak=1)
 trimw = mat('trim', (.82,.80,.75), .7, var=.08, bump=.1)
-tile = mat('shingle', (.075,.052,.042), .78, var=.45, vscale=.35, color2=(.12,.082,.062), brick=(.30,.24,.018), bump=.9)
+tile = mat('shingle', (.034,.025,.021), .72, var=.5, vscale=.5, color2=(.085,.056,.043), brick=(.34,.30,.035), bump=1.0)
 soff = mat('soffit', (.045,.033,.027), .7, var=.3)
 stone = mat('andesite', (.16,.145,.125), .88, var=.35, vscale=2.5, bump=.5, bscale=9)
 wood = mat('wood', (.17,.070,.032), .5, var=.4, vscale=5)
@@ -139,7 +139,7 @@ A.obj()
 G = Mesh('ground')
 def slab(x0, x1, y0, y1, z, m): G.face([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], m, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
 slab(-4000, 4000, -400, 9000, -.06, soil)
-slab(-200, 200, -70, -55, 0, asph); slab(-200, 200, -84, -70, .14, pave); slab(-200, 200, -55, -51, .14, pave)
+slab(-200, 200, -70, -55, 0, asph); slab(-200, 200, -110, -70, .14, pave); slab(-200, 200, -55, -51, .14, pave)
 slab(-60, 60, -14, 0, .03, pavd); slab(-6, 6, -51, -14, .035, pavd)
 for x0, x1 in ((-60, -6), (6, 60)): slab(x0, x1, -50, -14, .02, soil)
 for x in range(-120, 120, 6): slab(x, x+3, -62.57, -62.43, .006, paint)
@@ -190,7 +190,7 @@ for s in (-1, 1):
     for i in range(22): put(R.choice(trees), 't', (s*R.uniform(72, 190), R.uniform(-50, 40), 0), R.uniform(0, 6), R.uniform(.7, 1.1))
     for i in range(5): put(trees[i % 3], 't', (s*(78+13*i), -53, 0), i, .8)
 # foreground frame: one street tree at each edge
-put(trees[1], 't', (-24, -73.2, 0), 1.1, .95); put(trees[0], 't', (27.5, -73, 0), 2.6, .9)
+put(trees[1], 't', (-20.5, -73.6, 0), 1.1, .95); put(trees[0], 't', (15.5, -72.8, 0), 2.6, .9); put(trees[2], 't', (-31, -80, 0), 4, .8); put(trees[1], 't', (28, -78, 0), 5, .9)
 lfm = Mesh('fallen'); 
 for i in range(1500):
     x, y = R.uniform(-40, 40), R.uniform(-80, -52); a = R.uniform(0, 6.28); s = R.uniform(.04, .09); z = .015 if -70 < y < -55 else .155
@@ -211,7 +211,7 @@ bikes = [motorbike('bike%d' % i, mat('bp%d' % i, c, .25, coat=.8), black, chrome
 rid = [person('r%d' % i, (cloth[5], cloth[1], mat('jkt', (.02, .30, .09), .8), cloth[2])[i], den if i % 2 else blk, skins[i % 3], helm[(3, 0, 3, 2)[i]] if i != 2 else helm[3], 'ride') for i in range(4)]
 def bike(k, r, x, y, h):  # h=1 heads +x
     a = -pi/2*h; put(bikes[k], 'bk', (x, y, 0), a); put(rid[r], 'rd', (x-.18*h, y, 0), a)
-bike(0, 0, -6.5, -66.4, -1); bike(1, 2, 3.2, -64.6, -1); bike(2, 1, -14, -59.5, 1); bike(3, 3, 24, -58.3, 1); bike(0, 2, -30, -60.4, 1); bike(1, 1, 33, -66, -1)
+bike(0, 0, -8.5, -66.4, -1); bike(1, 2, 3.2, -64.6, -1); bike(2, 1, -14, -59.5, 1); bike(3, 3, 24, -58.3, 1); bike(0, 2, -30, -60.4, 1); bike(1, 1, 33, -66, -1)
 cg = mat('carglass', (.012, .016, .018), .05, spec=.9, coat=1)
 angk = [van('angkot%d' % i, mat('ang%d' % i, a, .28, coat=.9), mat('str%d' % i, b, .3, coat=.9), cg, black, chrome, hl, tl) for i, (a, b) in enumerate((((.03, .24, .10), (.70, .42, .02)), ((.03, .24, .10), (.03, .10, .42)), ((.42, .42, .43), (.40, .40, .41))))]
 put(angk[0], 'v', (-20.5, -58.6, 0), -pi/2); put(angk[1], 'v', (15.5, -66.2, 0), pi/2); put(angk[2], 'v', (42, -59, 0), -pi/2, 1.05); put(angk[2], 'v', (-43, -65.6, 0), pi/2, 1.05)
@@ -271,9 +271,9 @@ rg = N.new('ShaderNodeMapRange'); L.new(nz.outputs[0], rg.inputs[0]); rg.inputs[
 mx = N.new('ShaderNodeMix'); mx.data_type = 'RGBA'; L.new(rg.outputs[0], mx.inputs['Factor']); L.new(sk.outputs[0], mx.inputs[6]); mx.inputs[7].default_value = (7.5, 6.2, 5.0, 1)
 L.new(mx.outputs[2], N['Background'].inputs[0]); N['Background'].inputs[1].default_value = J.get('sky', .12)
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
-cam.data.lens = J.get('lens', 29); cam.data.clip_end = 40000; cam.location = J.get('cam', [-7.5, -82, 4.6]); tgt = Vector(J.get('aim', [-1.5, 0, 10.2]))
+cam.data.lens = J.get('lens', 30); cam.data.clip_end = 40000; cam.location = J.get('cam', [-4.5, -95, 4.2]); tgt = Vector(J.get('aim', [-1.0, 0, 11.0]))
 cam.rotation_euler = (tgt-cam.location).to_track_quat('-Z', 'Y').to_euler()
-cam.data.dof.use_dof = True; cam.data.dof.focus_distance = 62; cam.data.dof.aperture_fstop = 2.0
+cam.data.dof.use_dof = True; cam.data.dof.focus_distance = 70; cam.data.dof.aperture_fstop = 2.0
 r = sc.render; r.engine = 'CYCLES'; r.resolution_x, r.resolution_y = 1920, 1080; r.resolution_percentage = J.get('scale', 50)
 c = sc.cycles; c.device = 'CPU'; c.samples = J.get('samples', 48); c.use_adaptive_sampling = True; c.adaptive_threshold = .02; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'
 c.max_bounces = 6; c.diffuse_bounces = 3; c.glossy_bounces = 3; c.transmission_bounces = 4; c.sample_clamp_indirect = 6; c.caustics_reflective = c.caustics_refractive = False

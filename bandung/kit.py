@@ -3,8 +3,8 @@ import bpy, math, random
 from mathutils import Vector, Matrix
 R = random.Random(11)
 col = None
-SUN = Vector((-0.86, -0.42, 0.30)).normalized()
-FOG = dict(dist=2600.0, height=70.0, warm=(1.0, 0.74, 0.50), cool=(0.60, 0.70, 0.82), strength=0.9)
+SUN = Vector((-0.88, -0.42, 0.235)).normalized()
+FOG = dict(dist=850.0, height=45.0, warm=(1.0, 0.72, 0.46), cool=(0.60, 0.70, 0.82), strength=0.9)
 
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
