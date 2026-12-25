@@ -37,10 +37,10 @@ for i in range(60):
 o, ctick = kota.cloth(N, [(0, 1500), (70, 1260), (84, 780), (124, -60), (N, -140)], z=66, glowc=(1.0, .42, .10))
 for c in bpy.data.materials['batik'].node_tree.animation_data.action.fcurves:
     for k in c.keyframe_points: k.interpolation = 'LINEAR'
-for f, h in ((69, True), (70, False)): o.hide_render = h; o.keyframe_insert('hide_render', frame=f)
+for f, h in ((99, True), (100, False)):   # out of view before this; must not float past the skyline
+    o.hide_render = h; o.keyframe_insert('hide_render', frame=f)
 o.location = (0, 0, 0)
 def tick(f):
-    o.hide_render = f < 100   # the burning sheet is out of view before this; do not let it float past the skyline
     if f >= 70: ctick(f)
 sky(sc, drift=.03, n=N, dust=5.5, cloud=.75, cc=(4.6, 1.45, .62), lo=.42, hi=.74, size=1.6, strength=.24)
 v = view
