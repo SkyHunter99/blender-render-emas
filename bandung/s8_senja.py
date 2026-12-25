@@ -2,17 +2,18 @@
 from anim import *
 import kota
 from kota import bump as B
-N = 144; LOOK = dict(ev=.55); sc = reset(); pi = math.pi
+N = 144; LOOK = dict(ev=.0); sc = reset(); pi = math.pi
 az = lambda a: Vector((-math.sin(math.radians(a)), -math.cos(math.radians(a)), 0))
 s = az(297); kit.SUN = Vector((s.x, s.y, math.tan(math.radians(4.2)))).normalized(); FOG.update(dist=900, height=70, cam=150, warm=(1.0, .47, .20), cool=(.36, .33, .46), strength=.62)
 C = kota.build(sc, night=True); C['drive'](N, 650)
+for nm, e in (('winlit', 2.0), ('winlit2', 1.1), ('lampg', 11), ('hlg', 12), ('tlg', 8)): bpy.data.materials[nm].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = e
 view = az(318); side = Vector((view.y, -view.x, 0))
 mm = mat('mount', (.040, .055, .045), .95, var=.3, vscale=.004)
 # profile is seen from the city: Burangrang (peaked) and, right of it, Tangkuban Parahu, the "overturned boat" with a long flat top
 def boat(x, c, w, h):
     u = abs(x-c)/w; return h*(1 if u < .55 else max(0, 1-((u-.55)/1.15))**1.35)*(1+.035*math.sin((x-c)/260.0))
 front = kota.ridge('m1', mm, 6200, -15000, 15000, lambda x: 130+B(x, -5200, 2600, 260)+B(x, 1500, 3300, 240)+B(x, 8000, 3000, 330), seed=3.1)
-back = kota.ridge('m2', mm, 11800, -24000, 24000, lambda x: 330+B(x, -1900, 1500, 1050)+B(x, -900, 2600, 420)+boat(x, 4300, 2700, 1180)+B(x, 11800, 3300, 900)+B(x, -9500, 3800, 700), seed=5.2, sc0=1/3600, rough=.22)
+back = kota.ridge('m2', mm, 11800, -24000, 24000, lambda x: 330+B(x, -1900, 1500, 1050)+B(x, -900, 2600, 420)+boat(x, 4300, 2700, 1180)+B(x, 11800, 3300, 900)+B(x, -9500, 3800, 700), seed=5.2, sc0=1/3600, rough=.13)
 a = math.atan2(-view.x, view.y)
 for o in (front, back): o.rotation_euler = (0, 0, a)
 # Pasupati: long viaduct with one concrete pylon, red inlay and a fan of white stays
@@ -40,7 +41,7 @@ for f, h in ((69, True), (70, False)): o.hide_render = h; o.keyframe_insert('hid
 o.location = (0, 0, 0)
 def tick(f):
     if f >= 70: ctick(f)
-sky(sc, drift=.03, n=N, dust=4.5, cloud=.55, cc=(5.2, 2.1, 1.1), lo=.46, hi=.85, size=1.6, strength=.30)
+sky(sc, drift=.03, n=N, dust=5.5, cloud=.75, cc=(4.6, 1.45, .62), lo=.42, hi=.74, size=1.6, strength=.24)
 v = view
 def at(d, lat, z): return tuple(view*d+side*lat+Vector((0, 0, z)))
-camera(sc, [(0, at(-120, -30, 105)), (.40, at(-95, -20, 128)), (.72, at(-40, 0, 270)), (1, at(0, 0, 400))], [(0, at(900, 60, 92)), (.40, at(700, 40, 60)), (.72, at(130, 8, 60)), (1, at(3, 0, 60))], N, lens=26, up=lambda t: (view.x, view.y, .001+.6*(1-t)))
+camera(sc, [(0, at(-120, -30, 105)), (.40, at(-95, -20, 128)), (.72, at(-40, 0, 270)), (1, at(0, 0, 400))], [(0, at(900, 60, 92)), (.40, at(700, 40, 60)), (.72, at(130, 8, 60)), (1, at(3, 0, 60))], N, lens=26, up='dive')

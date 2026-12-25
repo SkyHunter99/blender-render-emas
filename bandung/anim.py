@@ -70,7 +70,7 @@ def camera(sc, loc, aim, n, lens=30, focus=None, fstop=4.0, up=None, tim=soft):
         t = tim(f/(n-1)); p = spline(loc, t); a = spline(aim, t); d = (a-p).normalized()
         if up is None: q = d.to_track_quat('-Z', 'Y')
         else:
-            u = Vector(up(t)); r = d.cross(u).normalized(); u2 = r.cross(d)
+            u = Vector((d.x, d.y, 0)).normalized()+Vector((0, 0, .02 if abs(d.z) > .98 else .4)) if up == 'dive' else Vector(up(t)); r = d.cross(u).normalized(); u2 = r.cross(d)
             from mathutils import Matrix
             q = Matrix((r, u2, -d)).transposed().to_quaternion()
         if prev and prev.dot(q) < 0: q.negate()

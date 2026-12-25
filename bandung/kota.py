@@ -10,7 +10,7 @@ def build(sc, night=False):
     zinc = mat('zinc', (.30, .31, .32), .5, .3, var=.5, vscale=.3); rust = mat('rust', (.26, .13, .075), .8, var=.5, vscale=.3); green = mat('zgreen', (.07, .20, .12), .6, var=.3)
     walls = [mat('wl%d' % i, c, .85, var=.3, vscale=.3, rand=.15) for i, c in enumerate(((.62, .58, .50), (.55, .44, .32), (.40, .50, .52), (.64, .62, .58), (.50, .56, .42), (.62, .46, .40)))]
     conc = mat('conc', (.34, .33, .31), .85, var=.35, vscale=.12, streak=1); flat = mat('flatroof', (.24, .235, .225), .9, var=.4, vscale=.2)
-    win = mat('win', (.03, .038, .045), .12, spec=.8); lit = mat('winlit', (1.0, .62, .26), .4, emit=3.2) if night else win; lit2 = mat('winlit2', (1.0, .80, .52), .4, emit=2.2) if night else win
+    win = mat('win', (.03, .038, .045), .12, spec=.8); lit = mat('winlit', (1.0, .50, .16), .4, emit=3.2) if night else win; lit2 = mat('winlit2', (1.0, .66, .34), .4, emit=2.2) if night else win
     soff = mat('soff', (.12, .10, .085), .8); tank = mat('tank', (.55, .16, .03), .4); tankb = mat('tankb', (.03, .10, .30), .4)
     asph = mat('asph', (.075, .073, .072), .75, var=.35, vscale=.06); lane = mat('lane', (.60, .60, .56), .6); yard = mat('yard', (.17, .145, .115), .9, var=.4, vscale=.12, color2=(.12, .13, .07)); grass = mat('lawn', (.10, .19, .04), .8, var=.4, vscale=.05, color2=(.15, .21, .06)); clay = mat('clay', (.33, .17, .09), .9)
     lf = [mat('lfa', (.045, .10, .02), .6, trans=.25, rand=.3), mat('lfb', (.075, .135, .03), .6, trans=.25, rand=.3), mat('lfc', (.035, .080, .025), .6, trans=.2, rand=.3)]; bark = mat('barkc', (.12, .09, .065), .9)
@@ -79,9 +79,9 @@ def build(sc, night=False):
             for f in range(fl):
                 for s in (-1, 1):
                     for a in range(int(w/3)): 
-                        q = r.random(); M.box(x-w/2+.6+a*3, x-w/2+2.9+a*3, *sorted((y+s*d/2, y+s*(d/2+.06))), 1.2+3.7*f, 3.1+3.7*f, lit2 if q < .25 else win)
+                        q = r.random(); M.box(x-w/2+.6+a*3, x-w/2+2.9+a*3, *sorted((y+s*d/2, y+s*(d/2+.06))), 1.2+3.7*f, 3.1+3.7*f, lit2 if q < .13 else win)
                     for a in range(int(d/3)): 
-                        q = r.random(); M.box(*sorted((x+s*w/2, x+s*(w/2+.06))), y-d/2+.6+a*3, y-d/2+2.9+a*3, 1.2+3.7*f, 3.1+3.7*f, lit2 if q < .25 else win)
+                        q = r.random(); M.box(*sorted((x+s*w/2, x+s*(w/2+.06))), y-d/2+.6+a*3, y-d/2+2.9+a*3, 1.2+3.7*f, 3.1+3.7*f, lit2 if q < .13 else win)
             M.box(x-3, x+3, y-3, y+3, fl*3.7, fl*3.7+4, m); M.tube([(x+6, y, fl*3.7), (x+6, y, fl*3.7+2.5)], 1.2, tankb, 10)
         for _ in range(16): clump(M, r.choice((-1, 1))*(H-2.5), r.uniform(-H, H), r.uniform(8, 13), 7, 420)
         return M.data()
@@ -109,8 +109,8 @@ def build(sc, night=False):
         M = Mesh('tw%d' % k); m = (walls[3], conc, walls[0])[k]; M.box(-w/2, w/2, -d/2, d/2, 0, fl*3.3+2, m); M.box(-w/2-8, w/2+8, -d/2-8, d/2+8, 0, 9, conc)
         for f in range(3, fl):
             for s in (-1, 1):
-                for a in range(int(w/3.2)): q = r.random(); M.box(-w/2+.7+a*3.2, -w/2+3+a*3.2, *sorted((s*d/2, s*(d/2+.07))), 3.3*f+.8, 3.3*f+2.7, lit if q < .3 else (lit2 if q < .4 else win))
-                for a in range(int(d/3.2)): q = r.random(); M.box(*sorted((s*w/2, s*(w/2+.07))), -d/2+.7+a*3.2, -d/2+3+a*3.2, 3.3*f+.8, 3.3*f+2.7, lit if q < .3 else (lit2 if q < .4 else win))
+                for a in range(int(w/3.2)): q = r.random(); M.box(-w/2+.7+a*3.2, -w/2+3+a*3.2, *sorted((s*d/2, s*(d/2+.07))), 3.3*f+.8, 3.3*f+2.7, lit if q < .16 else (lit2 if q < .22 else win))
+                for a in range(int(d/3.2)): q = r.random(); M.box(*sorted((s*w/2, s*(w/2+.07))), -d/2+.7+a*3.2, -d/2+3+a*3.2, 3.3*f+.8, 3.3*f+2.7, lit if q < .16 else (lit2 if q < .22 else win))
         M.box(-4, 4, -3, 3, fl*3.3+2, fl*3.3+6, conc); tw.append(M.data())
     # streets: a dark plane with lane marks laid along the lattice
     S = Mesh('street'); S.face([(-9000, -9000, -.02), (9000, -9000, -.02), (9000, 9000, -.02), (-9000, 9000, -.02)], asph)

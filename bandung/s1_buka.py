@@ -1,7 +1,7 @@
 # scene 1: batik opens into Bandung from the air, morning. looks south, Gedung Sate in front
 from anim import *
 import kota
-N = 144; LOOK = dict(ev=.25); sc = reset()
+N = 144; LOOK = dict(ev=.2); sc = reset()
 kit.SUN = Vector((-.86, -.34, .30)).normalized(); FOG.update(dist=520, height=55, cam=200, base=0, warm=(1.0, .76, .52), cool=(.56, .68, .84), strength=.95)
 C = kota.build(sc); C['drive'](N)
 mm = mat('mount', (.050, .080, .035), .95, var=.4, vscale=.004); B = kota.bump
@@ -15,4 +15,4 @@ def tick(f):
     if f < 114: ctick(f)
 sky(sc, drift=.03, n=N, dust=2.0)
 # starts straight above the cloth, then tilts up to the horizon
-camera(sc, [(0, (0, -175, 385)), (.30, (0, -196, 345)), (.62, (-14, -262, 225)), (1, (-34, -262, 112))], [(0, (0, -172, 60)), (.30, (0, -168, 60)), (.62, (0, -90, 40)), (1, (-4, 60, 46))], N, lens=28, up=lambda t: (0, 1, .001))
+camera(sc, [(0, (0, -175, 385)), (.30, (0, -196, 345)), (.62, (-14, -262, 225)), (1, (-34, -262, 112))], [(0, (0, -172, 60)), (.30, (0, -168, 60)), (.62, (0, -90, 40)), (1, (-4, 60, 46))], N, lens=28, up='dive')

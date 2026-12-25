@@ -1,7 +1,7 @@
 # close-up hillside houses, used by the coloured village and the river banks
 from anim import *
 pi = math.pi
-VIVID = ((.78, .10, .10), (.90, .38, .04), (.88, .66, .06), (.16, .50, .13), (.05, .42, .50), (.06, .20, .58), (.38, .12, .48), (.82, .22, .42), (.40, .62, .10), (.04, .50, .38), (.80, .78, .72), (.92, .52, .30))
+VIVID = ((.50, .022, .020), (.66, .17, .010), (.64, .38, .012), (.045, .24, .030), (.010, .20, .27), (.014, .060, .33), (.15, .028, .23), (.52, .055, .18), (.17, .33, .020), (.010, .26, .18), (.60, .58, .53), (.62, .23, .09))
 PLAIN = ((.52, .48, .40), (.42, .30, .20), (.45, .50, .46), (.58, .55, .48), (.36, .40, .42), (.50, .38, .30))
 
 class Kit:
@@ -94,3 +94,16 @@ class Kit:
                     A.box(-w/2-o, w/2+o, -o-.24, -o-.18, H-.24, H-.06, fm)
         if r.random() < .5: u = r.uniform(-w/3, w/3); A.tube([(u, d*.7, H), (u, d*.7, H+3.2)], .02, k.M['iron'], 5); [A.tube([(u-.5+.08*j, d*.7, H+2.5+.12*j), (u+.5-.08*j, d*.7, H+2.5+.12*j)], .01, k.M['iron'], 4) for j in range(5)]
         o = A.obj(); o.location = (x, y, z); o.rotation_euler = (0, 0, rz+(0 if face < 0 else pi)); return H
+
+def banana(name, K, h=2.6, seed=0):
+    """banana plant: thick pale stem and broad split leaves"""
+    r = random.Random(seed); M = Mesh(name); st = bpy.data.materials.get('bstem') or mat('bstem', (.20, .22, .09), .6, var=.4, vscale=4); M.tube([(0, 0, h*i/6) for i in range(7)], [.15-.011*i for i in range(7)], st, 10)
+    for i in range(9):
+        a = i*2.4+r.uniform(-.3, .3); L = r.uniform(1.7, 2.5); e = r.uniform(.5, 1.25) if i > 1 else 1.45; d = Vector((math.cos(a), math.sin(a), 0)); s = d.cross(Vector((0, 0, 1))); p = Vector((0, 0, h-.05)); P = [p.copy()]
+        for k in range(16): e -= .06+.09*k/16; p = p+(d*math.cos(e)+Vector((0, 0, math.sin(e))))*L/16; P.append(p.copy())
+        M.tube(P, [.028*(1-k/18) for k in range(17)], st, 4, False); m = K.dry if i > 7 else r.choice(K.lf[:2])
+        for k in range(2, 16):
+            w = .34*math.sin(pi*min(1, (k-1)/14.5))**.55
+            for sg in (-1, 1):
+                g = r.uniform(0, .10) if r.random() < .35 else 0; q, t = P[k], P[k+1].lerp(P[k], g); dr = lambda f: Vector((0, 0, -(.18+g*2.4)*f*f*w*2)); M.face([q, q+s*sg*w*.5+dr(.5), t+s*sg*w*.5+dr(.5), t], m); M.face([q+s*sg*w*.5+dr(.5), q+s*sg*w+dr(1), t+s*sg*w+dr(1), t+s*sg*w*.5+dr(.5)], m)
+    return M.data()

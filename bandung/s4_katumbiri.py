@@ -1,12 +1,12 @@
 # scene 4: Lembur Katumbiri, coloured houses stepping up the Cikapundung valley. drone climbs with the slope
 from kampung import *
-N = 168; LOOK = dict(ev=.3); sc = reset()
+N = 168; LOOK = dict(ev=.1); sc = reset()
 kit.SUN = Vector((-.62, -.55, .62)).normalized(); FOG.update(dist=700, height=70, cam=30, warm=(1.0, .88, .72), cool=(.62, .74, .88), strength=.9)
 K = Kit(True, 8); r = K.r; M = K.M
 def gz(x, y):   # ground height of the slope behind the river
     if y < 7: return -2.2 if abs(y) < 6 else 0.0
     t = (y-9)/92.0; b = 3.0+44*max(0, t)**1.12; return b+2.2*math.sin(x*.035+y*.03)*min(1, max(0, t)*5)
-soil = mat('soil', (.17, .12, .08), .95, var=.45, vscale=.5, color2=(.09, .13, .035), bump=.6, bscale=3); grass = mat('kgrass', (.09, .18, .035), .8, var=.4, vscale=.4)
+soil = mat('soil', (.060, .100, .022), .95, var=.45, vscale=.35, color2=(.11, .085, .045), bump=.6, bscale=3); grass = mat('kgrass', (.050, .105, .018), .9, var=.5, vscale=.12, color2=(.085, .125, .030), bump=1, bscale=2)
 G = Mesh('slope'); st = 2.5; V = {}
 for i in range(-60, 61):
     for j in range(0, 70): V[i, j] = (i*st, 7+j*st, gz(i*st, 7+j*st)-.4)
@@ -42,12 +42,12 @@ for x0, sg in ((-31, 1), (6, -1), (43, 1), (-74, 1)):
     S.obj()
 # far crest: trees and plain houses above, near bank trees
 TR = [tree('ktr%d' % i, K.bark, K.lf[i % 3], h, seed=60+i, spread=s, lsize=.2, leaves=26000) for i, (h, s) in enumerate(((13, 8), (10, 6.5), (16, 9)))]
-for _ in range(120): x, y = r.uniform(-230, 230), r.uniform(106, 175); put(r.choice(TR), 'kt', (x, y, gz(x, min(y, 175))-1), r.uniform(0, 6), r.uniform(.7, 1.15))
+for _ in range(420): x, y = r.uniform(-230, 230), 106+94*r.random()**1.3; put(r.choice(TR), 'kt', (x, y, gz(x, min(y, 178))-1.5), r.uniform(0, 6), r.uniform(.8, 1.3))
 for _ in range(46): x, y = r.uniform(-118, 118), r.uniform(12, 100); put(r.choice(TR), 'kt', (x, y, gz(x, y)-.5), r.uniform(0, 6), r.uniform(.42, .72))
 for s in (-1, 1):
     for _ in range(60): x, y = s*r.uniform(122, 200), r.uniform(8, 120); put(r.choice(TR), 'kt', (x, y, gz(x, y)-1), r.uniform(0, 6), r.uniform(.7, 1.2))
 B2 = Mesh('back'); B2.face([(-500, 170, gz(0, 175)-3), (500, 170, gz(0, 175)-3), (500, 900, 95), (-500, 900, 95)], grass); B2.face([(-200, -60, 1), (200, -60, 1), (200, -8.2, .2), (-200, -8.2, .2)], grass); B2.obj()
-BN = [palm('ban%d' % i, K.bark, K.lf[1], K.dry, h, 16, L=2.6, seed=i, trunk=.13) for i, h in enumerate((2.6, 3.3))]
+BN = [banana('ban%d' % i, K, h, i) for i, h in enumerate((2.4, 3.1))]
 for _ in range(20): x = r.uniform(-90, 90); put(r.choice(BN), 'bn', (x, r.uniform(-14, -8.6), .2), r.uniform(0, 6))
 # river below
 water = mat('kwater', (.17, .125, .070), .10, var=.25, vscale=.35, bump=.5, bscale=2.2); rk = mat('krock', (.17, .16, .145), .9, var=.4, vscale=2, bump=.6, bscale=6)
