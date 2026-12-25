@@ -30,12 +30,12 @@ def rbox(name, center, size, m, bevel=0.02, rot=(0,0,0), seg=4):
         for p in me.polygons: p.use_smooth = True
     return o
 
-alu = mat('alu', (0.045,0.05,0.065), 0.34, 0.85)
-keym = mat('key', (0.006,0.007,0.010), 0.42)
-well = mat('well', (0.004,0.005,0.008), 0.6)
-glass = mat('glass', (0.002,0.003,0.006), 0.12)
-pad = mat('pad', (0.035,0.04,0.052), 0.22, 0.7)
-desk = mat('desk', (0.016,0.011,0.010), 0.28)
+alu = mat('alu', (0.05,0.05,0.052), 0.34, 0.85)
+keym = mat('key', (0.008,0.008,0.008), 0.42)
+well = mat('well', (0.005,0.005,0.005), 0.6)
+glass = mat('glass', (0.003,0.003,0.003), 0.12)
+pad = mat('pad', (0.04,0.04,0.041), 0.22, 0.7)
+desk = mat('desk', (0.014,0.012,0.011), 0.28)
 
 BW, BD, BH = 3.1, 2.16, 0.12
 top = BH
@@ -78,8 +78,7 @@ rbox('notch', (0, -BD/2+0.02, top-0.005), (0.5, 0.05, 0.02), well, 0.01)
 
 rbox('desk', (0, -1.0, -0.08), (14, 6.0, 0.14), desk, 0.03)
 # city out of focus
-cols = [(1.0,0.48,0.03),(1.0,0.62,0.18),(0.10,0.18,0.75),(0.95,0.93,0.85),(0.05,0.35,0.8)]
-ems = [mat('e%d'%i,(0,0,0),1,0,c,s) for i,(c,s) in enumerate(zip(cols,[7,5,9,3,4]))]
+ems = [mat('e%d'%i,(0,0,0),1,0,(1,1,1),st) for i,st in enumerate([7,4.5,10,2.5,3.5])]
 def ico(p, r, m):
     me = bpy.data.meshes.new('i')
     import bmesh
@@ -88,24 +87,22 @@ def ico(p, r, m):
 for _ in range(420):
     d = random.uniform(7,18)
     ico((random.uniform(-7,7), d, random.uniform(-6.5, 2.2)-d*0.05), random.uniform(0.012,0.038), random.choices(ems,[4,3,3,1,2])[0])
-bld = mat('bld',(0.006,0.009,0.028),0.7)
+bld = mat('bld',(0.012,0.012,0.012),0.7)
 for _ in range(34):
     d=random.uniform(12,20); h=random.uniform(3,8)
     rbox('b',(random.uniform(-9,9), d, -9+h/2),(random.uniform(0.7,1.8),0.5,h),bld,0)
 
 wd = bpy.data.worlds.new('w'); sc.world = wd; wd.use_nodes=True
-bg = wd.node_tree.nodes['Background']; bg.inputs[0].default_value=(0.006,0.010,0.038,1); bg.inputs[1].default_value=1.0
+bg = wd.node_tree.nodes['Background']; bg.inputs[0].default_value=(0.012,0.012,0.012,1); bg.inputs[1].default_value=1.0
 def area(p, target, power, color, sx, sy):
     l = bpy.data.lights.new('a','AREA'); l.energy=power; l.color=color; l.shape='RECTANGLE'; l.size=sx; l.size_y=sy
     o = bpy.data.objects.new('a',l); o.location=p; sc.collection.objects.link(o)
     o.rotation_euler = (Vector(target)-Vector(p)).to_track_quat('-Z','Y').to_euler()
     o.visible_camera = False
     return o
-area((2.6,2.6,2.6), (0,0,0.4), 110, (1.0,0.62,0.22), 1.2, 1.2)   # warm rim from behind
-area((-3.0,2.2,2.0), (0,0,0.5), 70, (0.25,0.38,1.0), 1.5, 1.5)   # navy rim
-area(tuple(lid_pt(0,1.1,0.12)), (0,-0.9,0.1), 9, (0.62,0.72,1.0), 2.7, 1.6)  # screen light
-area((-0.6,-2.2,3.2), (0,0,0), 22, (0.8,0.84,1.0), 2.0, 2.0)
-
+W=(1,1,1)
+back=[area((2.6,2.6,2.6),(0,0,0.4),110,W,1.2,1.2), area((-3.0,2.2,2.0),(0,0,0.5),60,W,1.5,1.5), area((-0.6,-2.2,3.2),(0,0,0),14,W,2.0,2.0)]
+scr=[area(tuple(lid_pt(0,1.1,0.12)),(0,-0.9,0.1),9,W,2.7,1.6)]
 cam = bpy.data.cameras.new('c'); cam.lens=38; cam.sensor_fit='VERTICAL'; cam.sensor_height=36
 co = bpy.data.objects.new('c',cam); sc.collection.objects.link(co); sc.camera=co
 pitch = math.radians(24)
@@ -130,11 +127,10 @@ for _ in range(8):
         # camera up => picture moves down
         lo,hi = (off,hi) if y_<582 else (lo,off)
 place(dist,off)
-cam.dof.use_dof=True; cam.dof.aperture_fstop=2.0
+cam.dof.use_dof=True; 
 cam.dof.focus_distance = (Vector((0,0.2,0.3))-co.location).dot(fwd)
-cam.dof.aperture_fstop = 2.0
 # 1 unit = 10 cm: scale the aperture to the real world
-cam.dof.aperture_fstop = 0.5
+cam.dof.aperture_fstop = 0.4   # = f/4: model is 10x real size
 
 def quad(pts): return [px(p) for p in pts]
 keyq = quad([(KX0,KY0,KTOP),(KX0+14.5*U,KY0,KTOP),(KX0+14.5*U,KY0-KH*U,KTOP),(KX0,KY0-KH*U,KTOP)])
@@ -148,8 +144,17 @@ data = dict(size=[W_PX,H_PX], f=38/36*H_PX, kw=14.5, kh=KH, keys=keys, keyboard=
     base=quad([(-BW/2,BD/2,BH),(BW/2,BD/2,BH),(BW/2,-BD/2,BH),(BW/2,-BD/2,0),(-BW/2,-BD/2,0),(-BW/2,-BD/2,BH)]))
 os.makedirs('laptop/out', exist_ok=True)
 json.dump(data, open('laptop/out/room.json','w'))
-sc.render.engine='CYCLES'; sc.cycles.samples=220; sc.cycles.use_denoising=True
-sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'
-sc.render.image_settings.file_format='PNG'
-sc.render.filepath=os.path.abspath('laptop/out/laptop.png')
-bpy.ops.render.render(write_still=True)
+sc.render.engine='CYCLES'; sc.cycles.samples=170; sc.cycles.use_denoising=True
+sc.view_settings.view_transform='Standard'
+def show(city, b, sl):
+    for e in ems: e.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = e['st'] if city else 0
+    bg.inputs[1].default_value = 1.0 if city else 0.0
+    for o in back: o.hide_render = not b
+    for o in scr: o.hide_render = not sl
+for e in ems: e['st']=e.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value
+for name,flags in [('city',(1,0,0)),('back',(0,1,0)),('screen',(0,0,1))]:
+    show(*flags)
+    bpy.ops.render.render()
+    r=bpy.data.images['Render Result']; st=sc.render.image_settings
+    st.file_format='OPEN_EXR'; st.color_depth='16'; st.exr_codec='DWAA'; r.save_render(os.path.abspath('laptop/out/%s.exr'%name), scene=sc)
+    st.file_format='PNG'; st.color_depth='8'; r.save_render(os.path.abspath('laptop/out/%s.png'%name), scene=sc)
