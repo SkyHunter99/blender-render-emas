@@ -18,7 +18,9 @@ def inflow(f):
     """colour of the water coming from the factories upstream, by frame; two outfalls mix unevenly"""
     e = lambda a, b: ease((f-a)/(b-a)); c = RED*(1-e(8, 34))+GRN*e(8, 34); return c*(1-e(52, 84))+BRN*e(52, 84)
 z0 = -3.25; wm = air.water_mat('waste', N, rough=.07, rip=(2.6, .5), flow=(0, -1.5), foamc=(.62, .55, .44)); WS, co = air.sheet('sungai', nx, ny, X[0], Y[0], cell, wm, z0)
-for _ in range(int(9/dt)): R.step(dt)      # let the current settle first
+for _ in range(int(40/dt)):
+    R.step(dt)
+    if _ % int(5/dt) == 0: print('STAT depth', round(_*dt), [round(float(R.h[:, a:a+20].mean()), 3) for a in range(10, ny-20, 40)])      # let the current settle first
 TB = np.stack([inflow(q) for q in range(-60, 200)]); dye = np.zeros((nx, ny, 3), np.float32)+RED; cache = []
 def frame(f):
     global dye

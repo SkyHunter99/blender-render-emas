@@ -200,7 +200,7 @@ put(person('buy', M['cloth'][3], M['pants'][0], M['skins'][0], M['hair'], 'serve
 F = folk(M, 12); bikes, rid, ang = traffic(M)
 for i in range(44):
     s = r.choice((-1, 1)); y = r.uniform(6, 110); up = r.random() < .5
-    x = s*(HW+r.uniform(1.25, 2.2)); 
+    x = s*(HW+r.uniform(1.15, 1.75)); 
     if 25 < y < 30 and s > 0: continue
     walk(F[i % 12], x, y, .15, 0 if up else pi, N, r.uniform(1.0, 1.3), 0, r.uniform(.94, 1.04))
     if r.random() < .4: walk(F[(i+5) % 12], x+.62*(-s), y+r.uniform(-.2, .2), .15, 0 if up else pi, N, 1.15, 0, r.uniform(.94, 1.02))
