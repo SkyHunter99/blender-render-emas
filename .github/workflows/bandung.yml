@@ -61,6 +61,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.n.outputs.n }}
-          path: bandung/out/*.jpg
+          path: bandung/out/*
           if-no-files-found: ignore
           retention-days: 7

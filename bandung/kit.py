@@ -370,3 +370,15 @@ def van(name, paint, stripe, glass, black, chrome, light, red, L=3.6, W=1.5, H=1
     M.box(-w+.02, w-.02, L/2-.02, L/2+.07, .30, .47, black); M.box(-w+.02, w-.02, -L/2-.08, -L/2+.02, .30, .45, black)
     M.face([(sg*(tw(z)-.12), -L/2+(-.03 if z < 1 else .062)-.012, z) for sg, z in ((1, 1.08), (-1, 1.08), (-1, H-.2), (1, H-.2))], glass)
     return M.data()
+
+def stones(name, c1, c2, mortar, scale=2.6, gap=.055, moss=None):
+    """wall of irregular stones: voronoi cells, each with its own tone"""
+    m = mat(name, c1, .9, bump=.5, bscale=14); N, L = m.node_tree.nodes, m.node_tree.links; b = N['Principled BSDF']; tc = N.new('ShaderNodeTexCoord'); ob = [q for q in N if q.type == 'BUMP'][0]
+    nz = N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 2.2; L.new(tc.outputs['UV'], nz.inputs[0]); wp = N.new('ShaderNodeVectorMath'); wp.operation = 'MULTIPLY_ADD'; L.new(nz.outputs[1], wp.inputs[0]); wp.inputs[1].default_value = (.22, .22, 0); L.new(tc.outputs['UV'], wp.inputs[2])
+    e = N.new('ShaderNodeTexVoronoi'); e.feature = 'DISTANCE_TO_EDGE'; f = N.new('ShaderNodeTexVoronoi'); g = N.new('ShaderNodeMapRange'); g.interpolation_type = 'SMOOTHSTEP'; g.inputs[1].default_value = .01; g.inputs[2].default_value = gap*2.2
+    for v in (e, f): v.inputs['Scale'].default_value = scale; L.new(wp.outputs[0], v.inputs[0])
+    L.new(e.outputs[0], g.inputs[0]); sp = N.new('ShaderNodeSeparateColor'); L.new(f.outputs['Color'], sp.inputs[0]); a = N.new('ShaderNodeMix'); a.data_type = 'RGBA'; L.new(sp.outputs[0], a.inputs['Factor']); a.inputs[6].default_value = (*c1, 1); a.inputs[7].default_value = (*c2, 1)
+    h = N.new('ShaderNodeMix'); h.data_type = 'RGBA'; L.new(g.outputs[0], h.inputs['Factor']); h.inputs[6].default_value = (*mortar, 1); L.new(a.outputs[2], h.inputs[7]); src = h.outputs[2]
+    geo = N.new('ShaderNodeNewGeometry'); n2 = N.new('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value = .55; n2.inputs['Detail'].default_value = 8; mp = N.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1, 1, .35); L.new(geo.outputs['Position'], mp.inputs[0]); L.new(mp.outputs[0], n2.inputs[0]); r2 = N.new('ShaderNodeMapRange'); L.new(n2.outputs[0], r2.inputs[0]); r2.inputs[1].default_value = .50; r2.inputs[2].default_value = .68; r2.inputs[4].default_value = .75
+    k = N.new('ShaderNodeMix'); k.data_type = 'RGBA'; L.new(r2.outputs[0], k.inputs['Factor']); L.new(src, k.inputs[6]); k.inputs[7].default_value = (*(moss or (.05, .055, .030)), 1); L.new(k.outputs[2], b.inputs['Base Color'])
+    bp = N.new('ShaderNodeBump'); bp.inputs['Distance'].default_value = .09; bp.inputs['Strength'].default_value = .8; L.new(g.outputs[0], bp.inputs['Height']); L.new(ob.outputs[0], bp.inputs['Normal']); L.new(bp.outputs[0], b.inputs['Normal']); return m

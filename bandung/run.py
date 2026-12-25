@@ -2,6 +2,8 @@
 import sys, os, time, importlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 a = sys.argv[sys.argv.index('--')+1:]; name = a[0]; f0, f1, st, scale, smp = map(int, a[1:6])
+if name == 'suara':
+    import suara; os.makedirs('bandung/out', exist_ok=True); suara.main('bandung/out'); sys.exit(0)
 import kit, anim, bpy
 t = time.time(); m = importlib.import_module(name); sc = bpy.context.scene
 anim.setup(sc, scale, smp, **getattr(m, 'LOOK', {})); sc.frame_start, sc.frame_end = 0, m.N-1

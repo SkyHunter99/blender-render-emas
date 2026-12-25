@@ -1,8 +1,8 @@
 # scene 5a: Cikapundung downstream. dense brick kampung behind tall stone walls, water dyed by factory waste: red, green, then murky brown
 from kampung import *
 import air, numpy as np
-N = 120; LOOK = dict(ev=.35); sc = reset()
-kit.SUN = Vector((-.70, -.30, .62)).normalized(); FOG.update(dist=260, height=25, warm=(1.0, .88, .70), cool=(.66, .73, .80), strength=.85)
+N = 120; LOOK = dict(ev=.3); sc = reset()
+kit.SUN = Vector((-.42, -.38, .80)).normalized(); FOG.update(dist=260, height=25, warm=(1.0, .88, .70), cool=(.66, .73, .80), strength=.85)
 K = Kit(False, 15); r = K.r; M = K.M; W = 5.2   # half width of the channel
 # ---- water: solver over a bed with boulders and a low weir
 cell = .14; nx, ny = int(2*W/cell), 330; X = (np.arange(nx)-nx/2+.5)*cell; Y = -6+np.arange(ny)*cell; XX, YY = np.meshgrid(X, Y, indexing='ij'); rg = np.random.default_rng(4)
@@ -39,6 +39,7 @@ RK = [air.rock_mesh('rk%d' % i, rk, i, 4) for i in range(6)]
 for i, (x, y, s) in enumerate(RKP):
     j = int(np.clip((y-Y[0])/cell, 0, ny-1)); put(RK[i % 6], 'rk', (x, y, z0+R.b[int(np.clip((x-X[0])/cell, 0, nx-1)), j]-.62*s), r.uniform(0, 6), s*r.uniform(.95, 1.15))
 far = Mesh('far'); mudw = mat('mudw', (.13, .083, .042), .12, bump=.4, bscale=2); far.face([(-W, 40.0, z0+1.02), (W, 40.0, z0+1.02), (W, 140, z0+1.5), (-W, 140, z0+1.5)], mudw); far.obj()
+K.stone = stones('batukali', (.19, .175, .15), (.30, .275, .235), (.23, .225, .21), 2.3)
 moss = mat('moss', (.055, .095, .022), .95, var=.5, vscale=2, bump=.8, bscale=25); stain = mat('stain', (.06, .055, .045), .8, var=.5, vscale=1.5)
 B = Mesh('bank'); L0, L1 = -9, 140
 for s in (-1, 1):
