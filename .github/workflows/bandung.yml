@@ -1,40 +1,66 @@
-name: bandung-still
+name: bandung
 on:
   push:
     branches: [bandung-3d]
-    paths: ['bandung/**', '.github/workflows/bandung.yml']
+    paths: ['bandung/job.json']
 permissions:
   contents: read
-concurrency:
-  group: bandung-still
-  cancel-in-progress: true
 jobs:
-  still:
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    outputs:
+      m: ${{ steps.p.outputs.m }}
     steps:
       - uses: actions/checkout@v4
+      - id: p
+        run: echo "m=$(python3 -c "import json;print(json.dumps(json.load(open('bandung/job.json'))))")" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         id: cache
         with:
           path: /tmp/blender
           key: blender-4.2.3-linux-x64-tmp
+          lookup-only: true
       - if: steps.cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -o pipefail
           mkdir -p /tmp/blender
           curl -fsSL --retry 3 https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz | tar -xJ --strip-components=1 -C /tmp/blender
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        j: ${{ fromJSON(needs.plan.outputs.m) }}
+    name: ${{ matrix.j }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: /tmp/blender
+          key: blender-4.2.3-linux-x64-tmp
       - run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libice6 libegl1
       - name: Render
         shell: bash
+        env:
+          J: ${{ matrix.j }}
         run: |
           set -o pipefail
-          /tmp/blender/blender -b -noaudio --python-exit-code 1 -P bandung/sate.py 2>&1 | grep -v "^Fra:"
-      - uses: actions/upload-artifact@v4
+          /tmp/blender/blender -b -noaudio --python-exit-code 1 -P bandung/run.py -- $J 2>&1 | grep -v "^Fra:\|^Saved:\|^ Time:\|^$"
+      - if: always()
+        id: n
+        env:
+          J: ${{ matrix.j }}
+        run: echo "n=$(echo $J | tr ' ' '-')" >> "$GITHUB_OUTPUT"
+      - if: always()
+        uses: actions/upload-artifact@v4
         with:
-          name: bandung-still
-          path: bandung/out/*.png
+          name: ${{ steps.n.outputs.n }}
+          path: bandung/out/*.jpg
+          if-no-files-found: ignore
           retention-days: 7

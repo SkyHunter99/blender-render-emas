@@ -1,0 +1,38 @@
+<body style="margin:0"><canvas id=c width=2048 height=2048></canvas><script>
+// original motif: kujang blades, patrakomala blossom, tendrils, isen dots. tile repeats on both axes
+const x=document.getElementById('c').getContext('2d'),S=2048;const Q=new URLSearchParams(location.search).get('m')||'color';
+const H=Q=='line';const G=H?'#000':'#2a0e0a',C=H?'#fff':'#ecd6a6',O=H?'#fff':'#b9772a',D=H?'#fff':'#6d2413',I=H?'#fff':'#16233f';
+x.fillStyle=G;x.fillRect(0,0,S,S);x.lineCap=x.lineJoin='round';
+let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+function blade(){x.beginPath();x.moveTo(-14,150);x.bezierCurveTo(-34,96,-66,52,-58,-10);x.bezierCurveTo(-50,-80,-6,-128,62,-176);
+ x.bezierCurveTo(48,-130,44,-104,56,-84);x.bezierCurveTo(44,-82,34,-74,34,-60);x.bezierCurveTo(44,-58,50,-50,54,-40);x.bezierCurveTo(40,-40,30,-32,30,-18);
+ x.bezierCurveTo(40,-16,46,-8,48,2);x.bezierCurveTo(34,2,26,12,27,26);x.bezierCurveTo(30,64,24,104,16,150);x.closePath()}
+function kujang(s,fill){x.save();x.scale(s,s);x.lineWidth=7;blade();x.fillStyle=fill;if(!H)x.fill();x.strokeStyle=C;x.stroke();
+ x.save();x.translate(-3,4);x.scale(.72,.8);x.lineWidth=4;blade();x.strokeStyle=O;x.stroke();x.restore();
+ for(const[a,b]of[[8,-78],[-10,-42],[-18,-4],[-16,34],[-10,70]]){x.beginPath();x.arc(a,b,8,0,7);x.fillStyle=H?'#000':G;x.fill();x.lineWidth=4;x.strokeStyle=C;x.stroke()}
+ x.lineWidth=7;x.strokeStyle=C;x.beginPath();x.moveTo(-22,150);x.lineTo(24,150);x.stroke();
+ x.beginPath();x.moveTo(-10,156);x.bezierCurveTo(-26,196,-18,226,10,246);x.bezierCurveTo(30,232,34,214,22,204);x.moveTo(12,156);x.bezierCurveTo(2,184,2,196,22,204);x.stroke();
+ for(let i=0;i<4;i++){x.beginPath();x.moveTo(-14+i,170+i*16);x.lineTo(6+i*3,166+i*14);x.lineWidth=4;x.stroke()}
+ x.restore()}
+function flower(s){x.save();x.scale(s,s);for(let k=0;k<5;k++){x.save();x.rotate(k*2*Math.PI/5);
+  x.beginPath();x.moveTo(0,-14);x.bezierCurveTo(-54,-40,-60,-104,-22,-122);x.bezierCurveTo(-10,-112,-6,-108,0,-100);x.bezierCurveTo(6,-108,10,-112,22,-122);x.bezierCurveTo(60,-104,54,-40,0,-14);
+  x.fillStyle=D;if(!H)x.fill();x.lineWidth=6;x.strokeStyle=C;x.stroke();x.lineWidth=3;x.strokeStyle=O;
+  for(let j=-2;j<=2;j++){x.beginPath();x.moveTo(j*3,-34);x.quadraticCurveTo(j*12,-60,j*13,-88+Math.abs(j)*4);x.stroke()}
+  x.restore();x.save();x.rotate((k+.5)*2*Math.PI/5);x.strokeStyle=C;x.lineWidth=5;x.beginPath();x.moveTo(0,-40);x.lineTo(0,-104);x.stroke();x.beginPath();x.arc(0,-114,8,0,7);x.fillStyle=C;x.fill();x.restore()}
+ x.beginPath();x.arc(0,0,24,0,7);x.fillStyle=O;if(!H)x.fill();x.lineWidth=6;x.strokeStyle=C;x.stroke();for(let k=0;k<8;k++){x.beginPath();x.arc(13*Math.cos(k*.785),13*Math.sin(k*.785),3.4,0,7);x.fillStyle=C;x.fill()}x.restore()}
+function spiral(s,m){x.save();x.scale(s*m,s);x.strokeStyle=C;x.lineWidth=6;x.beginPath();x.moveTo(0,0);x.bezierCurveTo(40,-60,120,-70,150,-20);x.bezierCurveTo(166,20,130,52,100,38);x.bezierCurveTo(78,26,84,0,104,2);x.stroke();
+ for(let i=0;i<6;i++){const a=2.6-i*.5,r=78;const px=92+r*Math.cos(a),py=-6-r*Math.sin(a);x.save();x.translate(px,py);x.rotate(-a+1.57);x.beginPath();x.moveTo(0,0);x.bezierCurveTo(-14,-14,-10,-32,0,-42);x.bezierCurveTo(10,-32,14,-14,0,0);x.fillStyle=I;if(!H)x.fill();x.lineWidth=4;x.stroke();x.restore()}x.restore()}
+const occ=[];function wrap(px,py,f){for(const a of[-S,0,S])for(const b of[-S,0,S]){x.save();x.translate(px+a,py+b);f();x.restore()}occ.push([px,py])}
+const P=S/2,items=[];
+// diamond bands between motifs (lereng), double canting line with dots
+for(let k=-4;k<=8;k++)for(const sg of[1,-1]){for(const[w,c,o]of[[26,C,0],[16,G,0]]){x.strokeStyle=c;x.lineWidth=w;x.beginPath();for(let t=-200;t<=S+200;t+=8){const y=sg*t+k*P+(sg<0?S/2:0)+P/2+16*Math.sin(t*2*Math.PI/256);t==-200?x.moveTo(t,y):x.lineTo(t,y)}x.stroke()}
+ x.fillStyle=O;for(let t=0;t<S;t+=32){const y=sg*t+k*P+(sg<0?S/2:0)+P/2+16*Math.sin(t*2*Math.PI/256);x.beginPath();x.arc(t,y,4,0,7);x.fill()}}
+for(let i=0;i<2;i++)for(let j=0;j<2;j++){
+ const cx=i*P+P/2,cy=j*P;             // one motif cell: pair of blades crossing around a blossom
+ wrap(cx,cy+0,()=>{for(const m of[1,-1]){x.save();x.scale(m,1);x.translate(150,-62);x.rotate(.42);kujang(1.28,D);x.restore();x.save();x.translate(m*40,168);spiral(.95,m);x.restore();x.save();x.translate(m*20,-256);spiral(.62,m);x.restore()}flower(.8)});
+ wrap(cx-P/2,cy+P/2,()=>{for(let k=0;k<4;k++){x.save();x.rotate(k*Math.PI/2+Math.PI/4);x.translate(0,-226);x.scale(k%2?-1:1,1);kujang(.8,I);x.restore();x.save();x.rotate(k*Math.PI/2);x.translate(0,-150);spiral(.6,1);spiral(.6,-1);x.restore()}flower(.95)});
+ wrap(cx,cy+P/2-6,()=>{for(const m of[1,-1]){x.save();x.scale(m,1);x.translate(92,-10);x.rotate(.10);kujang(1.0,m>0?D:D);x.restore();x.save();x.translate(m*16,-214);spiral(.7,m);x.restore();x.save();x.translate(m*22,236);spiral(.62,m);x.restore()}x.save();x.translate(0,-96);flower(.42);x.restore();x.save();x.translate(0,60);flower(.42);x.restore()})}
+// isen: small dots filling the ground only
+const im=x.getImageData(0,0,S,S).data;const g=[im[0],im[1],im[2]];const free=(px,py,r)=>{for(let a=0;a<12;a++){const u=(Math.round(px+r*Math.cos(a*.524))+S)%S,v=(Math.round(py+r*Math.sin(a*.524))+S)%S,i=(v*S+u)*4;if(Math.abs(im[i]-(H?0:42))+Math.abs(im[i+1]-(H?0:14))+Math.abs(im[i+2]-(H?0:10))>12)return 0}return 1};
+if(!H){x.fillStyle='#d9b679';for(let u=0;u<S;u+=16)for(let v=0;v<S;v+=16){const px=u+(v/16%2)*8,py=v;if(free(px,py,11)&&free(px,py,5)){x.beginPath();x.arc(px+(rnd()-.5)*2,py+(rnd()-.5)*2,2.6+rnd()*.9,0,7);x.fill()}}}
+</script></body>

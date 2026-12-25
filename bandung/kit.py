@@ -20,6 +20,7 @@ def _fog_group():
     N, L = g.nodes, g.links
     gi, go = N.new('NodeGroupInput'), N.new('NodeGroupOutput')
     lp, geo = N.new('ShaderNodeLightPath'), N.new('ShaderNodeNewGeometry')
+    dv = N.new('ShaderNodeValue'); dv.name = 'dist'; dv.outputs[0].default_value = FOG['dist']
     def m(op, a, b=None):
         n = N.new('ShaderNodeMath'); n.operation = op
         for i, v in enumerate((a, b)):
@@ -29,8 +30,14 @@ def _fog_group():
         return n.outputs[0]
     sp = N.new('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Position'], sp.inputs[0])
     t = m('DIVIDE', m('MAXIMUM', sp.outputs[2], 0.5), FOG['height'])
-    h = m('DIVIDE', m('SUBTRACT', 1.0, m('EXPONENT', m('MULTIPLY', t, -1.0))), t)
-    od = m('MULTIPLY', m('DIVIDE', lp.outputs['Ray Length'], FOG['dist']), h)
+    if FOG.get('cam'):   # haze layer seen from above: average density between eye and point
+        zc = N.new('ShaderNodeCameraData'); cp = N.new('ShaderNodeValue'); cp.name = 'eye'; cp.outputs[0].default_value = FOG['cam']
+        base = FOG.get('base', 0.0)
+        a = m('DIVIDE', m('MAXIMUM', m('SUBTRACT', sp.outputs[2], base), 0.0), FOG['height']); e = m('DIVIDE', m('MAXIMUM', m('SUBTRACT', cp.outputs[0], base), 0.0), FOG['height'])
+        d = m('SUBTRACT', e, a); sg = m('SIGN', m('ADD', d, 1e-4)); d = m('MULTIPLY', sg, m('MAXIMUM', m('ABSOLUTE', d), 0.02))
+        h = m('DIVIDE', m('SUBTRACT', m('EXPONENT', m('MULTIPLY', a, -1.0)), m('EXPONENT', m('MULTIPLY', m('ADD', a, d), -1.0))), d)
+    else: h = m('DIVIDE', m('SUBTRACT', 1.0, m('EXPONENT', m('MULTIPLY', t, -1.0))), t)
+    od = m('MULTIPLY', m('DIVIDE', lp.outputs['Ray Length'], dv.outputs[0]), h)
     f = m('SUBTRACT', 1.0, m('EXPONENT', m('MULTIPLY', od, -1.0)))
     f = m('MULTIPLY', m('MULTIPLY', f, 0.93), lp.outputs['Is Camera Ray'])
     dot = N.new('ShaderNodeVectorMath'); dot.operation = 'DOT_PRODUCT'
@@ -293,7 +300,7 @@ def bush(name, mats, n, sx, sy, sz, ls=.09, seed=1):
 
 # ---------- people and vehicles ----------
 def person(name, shirt, pants, skin, hair, pose='walk', hijab=None, bag=None, phase=0.0, shoe=None):
-    M = Mesh(name); s = .32*math.cos(phase) if pose == 'walk' else .05
+    M = Mesh(name); s = .32*math.cos(phase) if pose in ('walk', 'gait') else .05
     V = Vector; hip = V((0, 0, .92)); ch = V((0, .03, 1.38))
     if pose == 'ride': hip = V((0, 0, .78)); ch = V((0, .10, 1.26))
     M.tube([hip+V((0, 0, -.08)), hip+V((0, 0, .06)), hip.lerp(ch, .5), ch-V((0, 0, .08)), ch+V((0, 0, .04)), ch+V((0, .02, .11))], [.12, .155, .14, .175, .15, .06], shirt, 12)
@@ -301,7 +308,10 @@ def person(name, shirt, pants, skin, hair, pose='walk', hijab=None, bag=None, ph
         h = hip+V((sg*.085, 0, -.03))
         if pose == 'ride': kn, an, toe = V((sg*.17, .42, .74)), V((sg*.17, .36, .32)), V((sg*.17, .56, .28))
         else:
-            k = sg*s; kn = V((sg*.09, k*.55+.05, .50)); an = V((sg*.09, k-(.10 if k < 0 else 0), .10+(.09 if k < -.1 else 0))); toe = an+V((0, .19, -.05))
+            if pose == 'gait':
+                k = sg*.33*math.cos(phase); sw = max(0.0, -sg*math.sin(phase)); lead = max(0.0, k)
+                an = V((sg*.075, k-.10*sw, .09+.13*sw+.02*lead)); kn = V((sg*.085, k*.5+.05+.15*sw, .50+.03*sw)); toe = an+V((0, .19, -.055-.05*sw+.05*lead))
+            else: k = sg*s; kn = V((sg*.09, k*.55+.05, .50)); an = V((sg*.09, k-(.10 if k < 0 else 0), .10+(.09 if k < -.1 else 0))); toe = an+V((0, .19, -.05))
         M.tube([h+V((0, 0, .06)), h, h.lerp(kn, .5), kn, kn.lerp(an, .4), an], [.09, .098, .084, .066, .062, .046], pants, 9)
         M.tube([an+V((0, -.05, -.04)), an+V((0, .02, -.03)), toe], [.045, .055, .035], shoe or hair, 8)
         sh = ch+V((sg*.2, 0, 0))
