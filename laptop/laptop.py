@@ -78,15 +78,15 @@ rbox('notch', (0, -BD/2+0.02, top-0.005), (0.5, 0.05, 0.02), well, 0.01)
 
 rbox('desk', (0, -1.0, -0.08), (14, 6.0, 0.14), desk, 0.03)
 # city out of focus
-ems = [mat('e%d'%i,(0,0,0),1,0,(1,1,1),st) for i,st in enumerate([7,4.5,10,2.5,3.5])]
+ems = [mat('e%d'%i,(0,0,0),1,0,(1,1,1),st) for i,st in enumerate([4,2.6,5.5,1.5,2])]
 def ico(p, r, m):
     me = bpy.data.meshes.new('i')
     import bmesh
     bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r); bm.to_mesh(me); bm.free()
     me.materials.append(m); o=bpy.data.objects.new('i',me); o.location=p; sc.collection.objects.link(o)
-for _ in range(420):
+for _ in range(300):
     d = random.uniform(7,18)
-    ico((random.uniform(-7,7), d, random.uniform(-6.5, 2.2)-d*0.05), random.uniform(0.012,0.038), random.choices(ems,[4,3,3,1,2])[0])
+    ico((random.uniform(-7,7), d, random.uniform(-6.5, 2.2)-d*0.05), random.uniform(0.028,0.085), random.choices(ems,[4,3,3,1,2])[0])
 bld = mat('bld',(0.012,0.012,0.012),0.7)
 for _ in range(34):
     d=random.uniform(12,20); h=random.uniform(3,8)
@@ -119,13 +119,13 @@ for _ in range(8):
     for i in range(30):
         dist=(lo+hi)/2; place(dist,off)
         wpx = px((BW/2,-BD/2,BH))[0]-px((-BW/2,-BD/2,BH))[0]
-        lo,hi = (dist,hi) if wpx>1060 else (lo,dist)
+        lo,hi = (dist,hi) if wpx>1420 else (lo,dist)
     lo,hi=-4.0,4.0
     for i in range(30):
         off=(lo+hi)/2; place(dist,off)
         y_=px(hinge+up*LH)[1]
         # camera up => picture moves down
-        lo,hi = (off,hi) if y_<700 else (lo,off)
+        lo,hi = (off,hi) if y_<645 else (lo,off)
 place(dist,off)
 cam.dof.use_dof=True; 
 cam.dof.focus_distance = (Vector((0,0.2,0.3))-co.location).dot(fwd)
